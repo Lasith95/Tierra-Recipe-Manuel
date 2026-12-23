@@ -97,8 +97,19 @@
     .login-screen.hidden { display: none; }
     .audio-panel.active { display: flex; }
     @media print {
-      body { background: #fff !important; }
-      .no-print { display: none !important; }
+      @page { size: A4; margin: 6mm; }
+      body { background: #fff !important; background-image: none !important; font-size: 9px !important; }
+      header, .login-screen, .no-print { display: none !important; }
+      main { max-width: 100% !important; padding: 0 !important; margin: 0 !important; }
+      #interviewSection > div { border: none !important; box-shadow: none !important; border-radius: 0 !important; }
+      #interviewPrintable { padding: 0 !important; }
+      #interviewPrintable > div { margin-bottom: 4px !important; }
+      #interviewCriteriaList { gap: 4px !important; }
+      #interviewCriteriaList > div { break-inside: avoid; margin-bottom: 4px !important; }
+      #interviewCriteriaList .p-3\.5 { padding: 3px 6px !important; display: grid !important; grid-template-columns: 7fr 5fr !important; gap: 6px !important; }
+      #interviewCriteriaList span { font-size: 9px !important; line-height: 1.2 !important; }
+      #interviewCriteriaList input[type="text"] { padding: 2px 5px !important; font-size: 9px !important; }
+      #interviewPrintable textarea { height: 34px !important; font-size: 9px !important; }
       .card { height: auto !important; perspective: none !important; break-inside: avoid; }
       .card-inner { transform: none !important; }
       .card-front { display: none !important; }
@@ -157,14 +168,189 @@
   </header>
 
   <main class="max-w-6xl mx-auto px-4 sm:px-6 py-6 pb-16">
-    <div class="no-print flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
-      <div class="w-full md:max-w-sm">
-        <input type="text" id="searchInput" placeholder="Search recipes, ingredients, or notes..." class="w-full px-4 py-2.5 rounded-xl border border-[#e0d5c8] bg-white text-sm text-espresso shadow-sm focus:outline-none focus:ring-2 focus:ring-terracotta" />
-      </div>
-      <div class="flex flex-wrap gap-2" id="categoryBar"></div>
+    <!-- Main Navigation Tabs -->
+    <div class="no-print flex flex-wrap gap-2 mb-6 border-b border-[#e0d5c8] pb-3">
+      <button id="tabRecipes" onclick="switchMainTab('recipes')" class="px-5 py-2.5 rounded-xl bg-terracotta text-white font-bold text-sm shadow-sm transition">📖 Recipe Manual</button>
+      <button id="tabStock" onclick="switchMainTab('stock')" class="px-5 py-2.5 rounded-xl bg-white text-espresso border border-[#e0d5c8] hover:bg-latte font-bold text-sm transition">📦 Stock Order</button>
+      <button id="tabTrouble" onclick="switchMainTab('trouble')" class="px-5 py-2.5 rounded-xl bg-white text-espresso border border-[#e0d5c8] hover:bg-latte font-bold text-sm transition">🔧 Troubleshooting</button>
+      <button id="tabInterview" onclick="switchMainTab('interview')" class="hidden px-5 py-2.5 rounded-xl bg-white text-espresso border border-[#e0d5c8] hover:bg-latte font-bold text-sm transition">📝 Interview</button>
     </div>
 
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6" id="recipeGrid"></div>
+    <div id="recipesSection">
+      <div class="no-print flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
+        <div class="w-full md:max-w-sm">
+          <input type="text" id="searchInput" placeholder="Search recipes, ingredients, or notes..." class="w-full px-4 py-2.5 rounded-xl border border-[#e0d5c8] bg-white text-sm text-espresso shadow-sm focus:outline-none focus:ring-2 focus:ring-terracotta" />
+        </div>
+        <div class="flex flex-wrap gap-2" id="categoryBar"></div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6" id="recipeGrid"></div>
+    </div>
+
+    <!-- Stock Order Section -->
+    <div id="stockSection" class="hidden">
+      <!-- Stock Sub-tabs -->
+      <div class="flex flex-wrap gap-2 mb-4">
+        <button id="subTabDaily" onclick="switchStockSubTab('daily')" class="px-4 py-2 rounded-xl bg-espresso text-white text-xs sm:text-sm font-bold shadow-sm transition">📦 Daily Stock Order</button>
+        <button id="subTabProc" onclick="switchStockSubTab('proc')" class="px-4 py-2 rounded-xl bg-white text-espresso border border-[#e0d5c8] hover:bg-latte text-xs sm:text-sm font-bold transition">🛒 Other Procurement Order</button>
+      </div>
+
+      <div id="dailyStockPanel" class="bg-white rounded-2xl border border-[#e0d5c8] shadow-md overflow-hidden">
+        <div class="bg-gradient-to-r from-espresso to-roast text-white p-5 flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h2 class="font-display text-xl sm:text-2xl font-bold">Daily Inventory &amp; Stock Order</h2>
+            <p class="text-xs sm:text-sm text-[#e2d5c8] mt-0.5">Enter Stock On Hand and Stock Order quantities, then export to Excel or send via WhatsApp.</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="exportStockExcel()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold shadow transition">📊 Download Excel (.csv)</button>
+            <button onclick="sendStockWhatsApp()" class="px-3.5 py-2 rounded-xl bg-[#25D366] hover:bg-[#1ebe5d] text-white text-xs sm:text-sm font-bold shadow transition">💬 Send via WhatsApp</button>
+            <button onclick="clearStockOrder()" class="px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 text-white text-xs sm:text-sm font-semibold transition">Clear</button>
+          </div>
+        </div>
+        <div class="p-4 border-b border-[#e0d5c8] bg-[#faf6f0] flex flex-wrap items-center justify-between gap-3">
+          <input type="text" id="stockSearchInput" placeholder="Search inventory items..." class="w-full sm:max-w-sm px-3.5 py-2 rounded-xl border border-[#e0d5c8] bg-white text-sm text-espresso focus:outline-none focus:ring-2 focus:ring-terracotta" />
+          <div id="ownerStockControls" class="hidden flex items-center gap-2 w-full sm:w-auto">
+            <input type="text" id="newStockItemInput" placeholder="New item name..." class="flex-1 sm:w-56 px-3.5 py-2 rounded-xl border border-[#e0d5c8] bg-white text-sm text-espresso focus:outline-none focus:ring-2 focus:ring-terracotta" />
+            <button onclick="addStockItem()" class="px-4 py-2 rounded-xl bg-terracotta hover:bg-terracotta-dark text-white text-xs sm:text-sm font-bold shadow transition whitespace-nowrap">+ Add Item</button>
+          </div>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-latte text-espresso text-xs uppercase tracking-wider border-b border-[#e0d5c8]">
+                <th class="py-3 px-4 w-14">No</th>
+                <th class="py-3 px-4">Item</th>
+                <th class="py-3 px-4 w-36 sm:w-44">Stock On Hand</th>
+                <th class="py-3 px-4 w-36 sm:w-44">Stock Order</th>
+                <th id="stockActionHeader" class="py-3 px-3 w-16 text-center hidden">Action</th>
+              </tr>
+            </thead>
+            <tbody id="stockTableBody" class="divide-y divide-[#efe5d8] text-sm"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Other Procurement Order Panel -->
+      <div id="procStockPanel" class="hidden bg-white rounded-2xl border border-[#e0d5c8] shadow-md overflow-hidden">
+        <div class="bg-gradient-to-r from-[#3b2314] to-[#5c361e] text-white p-5 flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h2 class="font-display text-xl sm:text-2xl font-bold">Other Procurement Order</h2>
+            <p class="text-xs sm:text-sm text-[#e2d5c8] mt-0.5">Enter Stock On Hand and Order quantities, then export to Excel or send via WhatsApp.</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="exportProcExcel()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold shadow transition">📊 Download Excel (.csv)</button>
+            <button onclick="sendProcWhatsApp()" class="px-3.5 py-2 rounded-xl bg-[#25D366] hover:bg-[#1ebe5d] text-white text-xs sm:text-sm font-bold shadow transition">💬 Send via WhatsApp</button>
+            <button onclick="clearProcOrder()" class="px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 text-white text-xs sm:text-sm font-semibold transition">Clear</button>
+          </div>
+        </div>
+        <div class="p-4 border-b border-[#e0d5c8] bg-[#faf6f0] flex flex-wrap items-center justify-between gap-3">
+          <input type="text" id="procSearchInput" placeholder="Search procurement items..." class="w-full sm:max-w-sm px-3.5 py-2 rounded-xl border border-[#e0d5c8] bg-white text-sm text-espresso focus:outline-none focus:ring-2 focus:ring-terracotta" />
+          <div id="ownerProcControls" class="hidden flex items-center gap-2 w-full sm:w-auto">
+            <input type="text" id="newProcItemInput" placeholder="New procurement item..." class="flex-1 sm:w-56 px-3.5 py-2 rounded-xl border border-[#e0d5c8] bg-white text-sm text-espresso focus:outline-none focus:ring-2 focus:ring-terracotta" />
+            <button onclick="addProcItem()" class="px-4 py-2 rounded-xl bg-terracotta hover:bg-terracotta-dark text-white text-xs sm:text-sm font-bold shadow transition whitespace-nowrap">+ Add Item</button>
+          </div>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-latte text-espresso text-xs uppercase tracking-wider border-b border-[#e0d5c8]">
+                <th class="py-3 px-4 w-14">No</th>
+                <th class="py-3 px-4">Item</th>
+                <th class="py-3 px-4 w-36 sm:w-44">Stock On Hand</th>
+                <th class="py-3 px-4 w-36 sm:w-44">Order Qty</th>
+                <th id="procActionHeader" class="py-3 px-3 w-20 text-center hidden">Action</th>
+              </tr>
+            </thead>
+            <tbody id="procTableBody" class="divide-y divide-[#efe5d8] text-sm"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Troubleshooting Section -->
+    <div id="troubleSection" class="hidden">
+      <div class="bg-white rounded-2xl border border-[#e0d5c8] shadow-md p-5 mb-6">
+        <h2 class="font-display text-xl sm:text-2xl font-bold text-espresso mb-1">Barista Troubleshooting &amp; FAQ</h2>
+        <p class="text-xs sm:text-sm text-muted mb-4">Select a main category, then tap any question to flip and view the Diagnosis &amp; Treatment.</p>
+        <div class="flex flex-wrap gap-2" id="troubleCategoryBar"></div>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6" id="troubleGrid"></div>
+    </div>
+
+    <!-- Interview Evaluation Section (Owner Only) -->
+    <div id="interviewSection" class="hidden">
+      <div class="bg-white rounded-2xl border border-[#e0d5c8] shadow-md overflow-hidden">
+        <div class="no-print bg-gradient-to-r from-espresso to-roast text-white p-5 flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h2 class="font-display text-xl sm:text-2xl font-bold">Practical Barista Assessment &amp; Interview Evaluation</h2>
+            <p class="text-xs sm:text-sm text-[#e2d5c8] mt-0.5">Comprehensive Bar Trial Rubric — Espresso Calibration, Milk Texturing, Manual Brew, Workflow &amp; Hospitality</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="printInterviewPDF()" class="px-4 py-2 rounded-xl bg-terracotta hover:bg-terracotta-dark text-white text-xs sm:text-sm font-bold shadow transition">📄 Download PDF</button>
+            <button onclick="resetInterviewForm()" class="px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 text-white text-xs sm:text-sm font-semibold transition">Clear Form</button>
+          </div>
+        </div>
+
+        <div class="p-5 sm:p-7 space-y-6" id="interviewPrintable">
+          <div class="hidden print:block text-center border-b-2 border-espresso pb-3 mb-4">
+            <h1 class="font-display text-2xl font-bold text-espresso">TIERRA PRACTICAL BARISTA ASSESSMENT &amp; INTERVIEW EVALUATION</h1>
+            <p class="text-xs text-muted">(Comprehensive Bar Trial Rubric - Espresso Calibration, Milk Texturing, Manual Brew, Workflow &amp; Hospitality)</p>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-[#faf6f0] p-4 rounded-xl border border-[#e0d5c8]">
+            <div>
+              <label class="block text-xs font-bold uppercase tracking-wider text-muted mb-1">Candidate Name</label>
+              <input type="text" id="intCandidate" placeholder="Enter candidate name" class="w-full px-3 py-2 rounded-lg border border-[#e0d5c8] bg-white text-sm font-semibold text-espresso" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold uppercase tracking-wider text-muted mb-1">Date</label>
+              <input type="date" id="intDate" class="w-full px-3 py-2 rounded-lg border border-[#e0d5c8] bg-white text-sm font-semibold text-espresso" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold uppercase tracking-wider text-muted mb-1">Position Applied</label>
+              <input type="text" id="intPosition" placeholder="e.g. Barista / Senior Barista" class="w-full px-3 py-2 rounded-lg border border-[#e0d5c8] bg-white text-sm font-semibold text-espresso" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold uppercase tracking-wider text-muted mb-1">Assessor</label>
+              <input type="text" id="intAssessor" placeholder="Enter assessor name" class="w-full px-3 py-2 rounded-lg border border-[#e0d5c8] bg-white text-sm font-semibold text-espresso" />
+            </div>
+          </div>
+
+          <div id="interviewCriteriaList" class="space-y-5"></div>
+
+          <div class="bg-[#faf6f0] p-5 rounded-xl border border-[#e0d5c8] space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-4">
+              <div>
+                <h3 class="text-sm font-bold uppercase tracking-wider text-espresso">Practical Trial Decision</h3>
+                <div class="flex flex-wrap gap-2 mt-2" id="decisionButtons">
+                  <label class="flex items-center gap-2 px-3 py-2 rounded-xl bg-white border border-[#e0d5c8] cursor-pointer text-xs sm:text-sm font-semibold">
+                    <input type="radio" name="intDecision" value="Hire (Ready for Bar)" class="accent-terracotta" /> Hire (Ready for Bar)
+                  </label>
+                  <label class="flex items-center gap-2 px-3 py-2 rounded-xl bg-white border border-[#e0d5c8] cursor-pointer text-xs sm:text-sm font-semibold">
+                    <input type="radio" name="intDecision" value="Hire with Training" class="accent-terracotta" /> Hire with Training
+                  </label>
+                  <label class="flex items-center gap-2 px-3 py-2 rounded-xl bg-white border border-[#e0d5c8] cursor-pointer text-xs sm:text-sm font-semibold">
+                    <input type="radio" name="intDecision" value="Second Trial" class="accent-terracotta" /> Second Trial
+                  </label>
+                  <label class="flex items-center gap-2 px-3 py-2 rounded-xl bg-white border border-[#e0d5c8] cursor-pointer text-xs sm:text-sm font-semibold">
+                    <input type="radio" name="intDecision" value="Do Not Hire" class="accent-terracotta" /> Do Not Hire
+                  </label>
+                </div>
+              </div>
+              <div class="bg-espresso text-white px-5 py-3 rounded-2xl text-center min-w-[140px]">
+                <span class="block text-[11px] uppercase tracking-wider text-amber-300 font-bold">Total Score</span>
+                <span id="intTotalScore" class="text-2xl font-extrabold">0 / 24</span>
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold uppercase tracking-wider text-muted mb-1">Note</label>
+              <textarea id="intNotes" rows="4" placeholder="Additional interview notes, strengths, or areas for improvement..." class="w-full px-3.5 py-2.5 rounded-xl border border-[#e0d5c8] bg-white text-sm text-espresso"></textarea>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
   </main>
 
   <!-- Add / Edit Modal -->
@@ -1195,6 +1381,7 @@
       const branch = sessionStorage.getItem(SESSION_KEY);
       const addBtn = document.getElementById("addRecipeBtn");
       const importBtn = document.getElementById("importBtn");
+      const tabInterview = document.getElementById("tabInterview");
 
       if (branch && BRANCH_PASSWORDS[branch]) {
         loginScreen.classList.add("hidden");
@@ -1202,6 +1389,7 @@
         activeBranchBadge.style.display = "inline-block";
         addBtn.style.display = isOwner() ? "inline-block" : "none";
         importBtn.style.display = isOwner() ? "inline-block" : "none";
+        if (tabInterview) tabInterview.classList.toggle("hidden", !isOwner());
         render();
       } else {
         loginScreen.classList.remove("hidden");
@@ -1499,6 +1687,7 @@
       const branch = sessionStorage.getItem(SESSION_KEY);
       const addBtn = document.getElementById("addRecipeBtn");
       const importBtn = document.getElementById("importBtn");
+      const tabInterview = document.getElementById("tabInterview");
 
       if (branch && BRANCH_PASSWORDS[branch]) {
         loginScreen.classList.add("hidden");
@@ -1506,6 +1695,7 @@
         activeBranchBadge.style.display = "inline-block";
         addBtn.style.display = isOwner() ? "inline-block" : "none";
         importBtn.style.display = isOwner() ? "inline-block" : "none";
+        if (tabInterview) tabInterview.classList.toggle("hidden", !isOwner());
         render();
       } else {
         loginScreen.classList.remove("hidden");
@@ -1619,6 +1809,7 @@
       const branch = sessionStorage.getItem(SESSION_KEY);
       const addBtn = document.getElementById("addRecipeBtn");
       const importBtn = document.getElementById("importBtn");
+      const tabInterview = document.getElementById("tabInterview");
 
       if (branch && BRANCH_PASSWORDS[branch]) {
         loginScreen.classList.add("hidden");
@@ -1626,6 +1817,7 @@
         activeBranchBadge.style.display = "inline-block";
         addBtn.style.display = isOwner() ? "inline-block" : "none";
         importBtn.style.display = isOwner() ? "inline-block" : "none";
+        if (tabInterview) tabInterview.classList.toggle("hidden", !isOwner());
         render();
       } else {
         loginScreen.classList.remove("hidden");
@@ -1811,6 +2003,7 @@
       const branch = sessionStorage.getItem(SESSION_KEY);
       const addBtn = document.getElementById("addRecipeBtn");
       const importBtn = document.getElementById("importBtn");
+      const tabInterview = document.getElementById("tabInterview");
 
       if (branch && BRANCH_PASSWORDS[branch]) {
         loginScreen.classList.add("hidden");
@@ -1818,6 +2011,7 @@
         activeBranchBadge.style.display = "inline-block";
         addBtn.style.display = isOwner() ? "inline-block" : "none";
         importBtn.style.display = isOwner() ? "inline-block" : "none";
+        if (tabInterview) tabInterview.classList.toggle("hidden", !isOwner());
         render();
       } else {
         loginScreen.classList.remove("hidden");
@@ -1932,6 +2126,7 @@
       const branch = sessionStorage.getItem(SESSION_KEY);
       const addBtn = document.getElementById("addRecipeBtn");
       const importBtn = document.getElementById("importBtn");
+      const tabInterview = document.getElementById("tabInterview");
 
       if (branch && BRANCH_PASSWORDS[branch]) {
         loginScreen.classList.add("hidden");
@@ -1939,6 +2134,7 @@
         activeBranchBadge.style.display = "inline-block";
         addBtn.style.display = isOwner() ? "inline-block" : "none";
         importBtn.style.display = isOwner() ? "inline-block" : "none";
+        if (tabInterview) tabInterview.classList.toggle("hidden", !isOwner());
         render();
       } else {
         loginScreen.classList.remove("hidden");
@@ -2018,6 +2214,837 @@
     updateAuthUI();
 
     render();
+
+    // === STOCK ORDER LOGIC ===
+    const DEFAULT_STOCK_ITEMS = [
+      "Almond Milk", "Coconut Milk", "Lactose Free Milk", "Oat Milk", "Shani Wipping Cream",
+      "La Cream Wipped Cream", "Cococnut Water", "Ginger Ale", "Soda Water", "V60 Filter Papers",
+      "4Oz Paper Cup", "4Oz Paper Cup Lid", "8Oz Paper Cup", "8Oz Paper Cup Lid", "6Oz Pet Cup",
+      "6Oz Pet Cup Lid", "12Oz Pet Cup", "12Oz Pet Cup Lid", "Cup Carrier", "Take-Away Bag",
+      "Stirrer", "Cutlery Set", "Brown Sugar", "White Sugar", "Straw",
+      "Chocolate Powder", "Matcha Powder", "Condensed Milk", "Hibiscus Dry Leaves", "Strawberry Syrup",
+      "Blueberry Syrup", "Passionfruit Syrup", "Cherry Syrup", "Bubblegum syrup", "Lavendra Syrup",
+      "Peach Puree", "Green Tea Bag", "Cascara", "Sprite", "Coca Cola",
+      "Still Water", "Sparkling Water", "White Whine", "Geisha Beans", "Yemen Beans",
+      "Brazil Beans", "Shakiso Beans", "Guji Beans", "Tobacco Beans", "Smoky Beans",
+      "Dips Beans", "Coconut Beans", "Cigar Beans", "Tierra Blend Beans", "Cafetto Cleaner(ESP)",
+      "Sponge", "Tissue Roll"
+    ];
+
+    const STOCK_ITEMS_KEY = "tierra_stock_items_v1";
+    let STOCK_ITEMS = (() => {
+      try {
+        const saved = localStorage.getItem(STOCK_ITEMS_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (Array.isArray(parsed)) return parsed;
+        }
+      } catch (e) {}
+      return [...DEFAULT_STOCK_ITEMS];
+    })();
+
+    const STOCK_STORAGE_KEY = "tierra_stock_order_v1";
+    let stockData = {};
+    try {
+      const saved = localStorage.getItem(STOCK_STORAGE_KEY);
+      if (saved) stockData = JSON.parse(saved);
+    } catch (e) {}
+
+    window.switchMainTab = (tab) => {
+      const recipesSec = document.getElementById("recipesSection");
+      const stockSec = document.getElementById("stockSection");
+      const troubleSec = document.getElementById("troubleSection");
+      const interviewSec = document.getElementById("interviewSection");
+      const tabR = document.getElementById("tabRecipes");
+      const tabS = document.getElementById("tabStock");
+      const tabT = document.getElementById("tabTrouble");
+      const tabI = document.getElementById("tabInterview");
+
+      const activeCls = "px-5 py-2.5 rounded-xl bg-terracotta text-white font-bold text-sm shadow-sm transition";
+      const idleCls = "px-5 py-2.5 rounded-xl bg-white text-espresso border border-[#e0d5c8] hover:bg-latte font-bold text-sm transition";
+
+      recipesSec.classList.add("hidden");
+      stockSec.classList.add("hidden");
+      troubleSec.classList.add("hidden");
+      interviewSec.classList.add("hidden");
+      tabR.className = idleCls;
+      tabS.className = idleCls;
+      tabT.className = idleCls;
+      if (tabI) tabI.className = isOwner() ? idleCls : "hidden";
+
+      if (tab === "stock") {
+        stockSec.classList.remove("hidden");
+        tabS.className = activeCls;
+        renderStockTable();
+      } else if (tab === "trouble") {
+        troubleSec.classList.remove("hidden");
+        tabT.className = activeCls;
+        renderTroubleshooting();
+      } else if (tab === "interview" && isOwner()) {
+        interviewSec.classList.remove("hidden");
+        tabI.className = activeCls;
+        renderInterviewForm();
+      } else {
+        recipesSec.classList.remove("hidden");
+        tabR.className = activeCls;
+      }
+    };
+
+    function renderStockTable() {
+      const ownerControls = document.getElementById("ownerStockControls");
+      const actionHeader = document.getElementById("stockActionHeader");
+      if (ownerControls) ownerControls.classList.toggle("hidden", !isOwner());
+      if (actionHeader) actionHeader.classList.toggle("hidden", !isOwner());
+
+      const tbody = document.getElementById("stockTableBody");
+      const q = (document.getElementById("stockSearchInput").value || "").trim().toLowerCase();
+      tbody.innerHTML = "";
+      STOCK_ITEMS.forEach((item, idx) => {
+        if (q && !item.toLowerCase().includes(q)) return;
+        const rowData = stockData[item] || { onHand: "", order: "" };
+        const tr = document.createElement("tr");
+        tr.className = "hover:bg-[#fdf8f3] transition";
+        tr.innerHTML = `
+          <td class="py-2.5 px-4 text-muted font-semibold">${idx + 1}</td>
+          <td class="py-2.5 px-4 font-semibold text-espresso">${escapeHtml(item)}</td>
+          <td class="py-2 px-4">
+            <input type="text" value="${escapeHtml(rowData.onHand)}" placeholder="0"
+              oninput="updateStockValue('${item.replace(/'/g, "\\'")}', 'onHand', this.value)"
+              class="w-full px-3 py-1.5 rounded-lg border border-[#e0d5c8] bg-white text-sm focus:outline-none focus:ring-2 focus:ring-terracotta" />
+          </td>
+          <td class="py-2 px-4">
+            <input type="text" value="${escapeHtml(rowData.order)}" placeholder="0"
+              oninput="updateStockValue('${item.replace(/'/g, "\\'")}', 'order', this.value)"
+              class="w-full px-3 py-1.5 rounded-lg border border-[#e0d5c8] bg-white text-sm font-semibold text-terracotta-dark focus:outline-none focus:ring-2 focus:ring-terracotta" />
+          </td>
+          ${isOwner() ? `
+          <td class="py-2 px-3 text-center">
+            <div class="flex items-center justify-center gap-1">
+              <button onclick="editStockItem(${idx})" title="Edit item name" class="px-2 py-1 rounded-lg bg-amber-50 hover:bg-amber-600 text-amber-800 hover:text-white text-xs font-bold border border-amber-200 transition">✎</button>
+              <button onclick="removeStockItem(${idx})" title="Remove item" class="px-2 py-1 rounded-lg bg-red-50 hover:bg-red-600 text-red-700 hover:text-white text-xs font-bold border border-red-200 transition">✕</button>
+            </div>
+          </td>` : ""}
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    window.addStockItem = () => {
+      if (!isOwner()) return;
+      const input = document.getElementById("newStockItemInput");
+      const name = (input.value || "").trim();
+      if (!name) return;
+      if (STOCK_ITEMS.some(i => i.toLowerCase() === name.toLowerCase())) {
+        alert("This item is already in the list.");
+        return;
+      }
+      STOCK_ITEMS.push(name);
+      localStorage.setItem(STOCK_ITEMS_KEY, JSON.stringify(STOCK_ITEMS));
+      input.value = "";
+      renderStockTable();
+    };
+
+    window.editStockItem = (idx) => {
+      if (!isOwner()) return;
+      const oldName = STOCK_ITEMS[idx];
+      const newName = prompt("Edit item name:", oldName);
+      if (newName === null) return;
+      const trimmed = newName.trim();
+      if (!trimmed || trimmed === oldName) return;
+      if (STOCK_ITEMS.some((i, j) => j !== idx && i.toLowerCase() === trimmed.toLowerCase())) {
+        alert("An item with this name already exists.");
+        return;
+      }
+      if (stockData[oldName]) {
+        stockData[trimmed] = stockData[oldName];
+        delete stockData[oldName];
+        localStorage.setItem(STOCK_STORAGE_KEY, JSON.stringify(stockData));
+      }
+      STOCK_ITEMS[idx] = trimmed;
+      localStorage.setItem(STOCK_ITEMS_KEY, JSON.stringify(STOCK_ITEMS));
+      renderStockTable();
+    };
+
+    window.removeStockItem = (idx) => {
+      if (!isOwner()) return;
+      const item = STOCK_ITEMS[idx];
+      if (!confirm(`Remove "${item}" from the stock list?`)) return;
+      STOCK_ITEMS.splice(idx, 1);
+      localStorage.setItem(STOCK_ITEMS_KEY, JSON.stringify(STOCK_ITEMS));
+      renderStockTable();
+    };
+
+    window.updateStockValue = (item, field, val) => {
+      if (!stockData[item]) stockData[item] = { onHand: "", order: "" };
+      stockData[item][field] = val;
+      localStorage.setItem(STOCK_STORAGE_KEY, JSON.stringify(stockData));
+    };
+
+    document.getElementById("stockSearchInput").oninput = renderStockTable;
+
+    window.clearStockOrder = () => {
+      if (!confirm("Clear all Stock On Hand and Stock Order entries?")) return;
+      stockData = {};
+      localStorage.removeItem(STOCK_STORAGE_KEY);
+      renderStockTable();
+    };
+
+    window.exportStockExcel = () => {
+      const branch = sessionStorage.getItem(SESSION_KEY) || "Tierra Cafe";
+      const dateStr = new Date().toLocaleDateString();
+      let csv = `"Tierra Specialty Cafe - Stock Order"\n"Branch:","${branch}","Date:","${dateStr}"\n\n"No","Item","Stock On Hand","Stock Order"\n`;
+      STOCK_ITEMS.forEach((item, idx) => {
+        const d = stockData[item] || { onHand: "", order: "" };
+        csv += `${idx + 1},"${item.replace(/"/g, '""')}","${(d.onHand || "").replace(/"/g, '""')}","${(d.order || "").replace(/"/g, '""')}"\n`;
+      });
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `Tierra-Stock-Order-${branch.replace(/\s+/g, "-")}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    };
+
+    window.sendStockWhatsApp = () => {
+      const branch = sessionStorage.getItem(SESSION_KEY) || "Tierra Cafe";
+      const dateStr = new Date().toLocaleDateString();
+      const lines = [];
+      STOCK_ITEMS.forEach((item, idx) => {
+        const d = stockData[item];
+        if (d && (d.onHand.trim() !== "" || d.order.trim() !== "")) {
+          lines.push(`${idx + 1}. ${item} | On Hand: ${d.onHand || "0"} | Order: ${d.order || "0"}`);
+        }
+      });
+      if (lines.length === 0) {
+        alert("Please enter at least one Stock On Hand or Stock Order value first.");
+        return;
+      }
+      const msg = `*TIERRA SPECIALTY CAFE - STOCK ORDER*\nBranch: *${branch}*\nDate: ${dateStr}\n\n` + lines.join("\n");
+      window.open("https://wa.me/?text=" + encodeURIComponent(msg), "_blank");
+    };
+
+    // === OTHER PROCUREMENT ORDER LOGIC ===
+    const PROC_SHEET_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vS3Xa2TdfrLshv_tAOtxCFDP8Ik4cy2_KIpyPpAoBwoGV7n8-ULO8HlVmO4gW_oZH-mbGgPSSQicXYh/pub?output=csv";
+    const PROC_ITEMS_KEY = "tierra_proc_items_v1";
+    const PROC_STORAGE_KEY = "tierra_proc_order_v1";
+
+    let PROC_ITEMS = (() => {
+      try {
+        const saved = localStorage.getItem(PROC_ITEMS_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (Array.isArray(parsed)) return parsed;
+        }
+      } catch (e) {}
+      return ["Cleaning Supplies", "Barista Aprons", "Packaging Boxes", "Equipment Spare Parts"];
+    })();
+
+    let procData = {};
+    try {
+      const saved = localStorage.getItem(PROC_STORAGE_KEY);
+      if (saved) procData = JSON.parse(saved);
+    } catch (e) {}
+
+    window.switchStockSubTab = (sub) => {
+      const dailyPanel = document.getElementById("dailyStockPanel");
+      const procPanel = document.getElementById("procStockPanel");
+      const btnD = document.getElementById("subTabDaily");
+      const btnP = document.getElementById("subTabProc");
+      const activeCls = "px-4 py-2 rounded-xl bg-espresso text-white text-xs sm:text-sm font-bold shadow-sm transition";
+      const idleCls = "px-4 py-2 rounded-xl bg-white text-espresso border border-[#e0d5c8] hover:bg-latte text-xs sm:text-sm font-bold transition";
+
+      if (sub === "proc") {
+        dailyPanel.classList.add("hidden");
+        procPanel.classList.remove("hidden");
+        btnP.className = activeCls;
+        btnD.className = idleCls;
+        renderProcTable();
+      } else {
+        procPanel.classList.add("hidden");
+        dailyPanel.classList.remove("hidden");
+        btnD.className = activeCls;
+        btnP.className = idleCls;
+        renderStockTable();
+      }
+    };
+
+    function renderProcTable() {
+      const ownerControls = document.getElementById("ownerProcControls");
+      const actionHeader = document.getElementById("procActionHeader");
+      if (ownerControls) ownerControls.classList.toggle("hidden", !isOwner());
+      if (actionHeader) actionHeader.classList.toggle("hidden", !isOwner());
+
+      const tbody = document.getElementById("procTableBody");
+      const q = (document.getElementById("procSearchInput").value || "").trim().toLowerCase();
+      tbody.innerHTML = "";
+      PROC_ITEMS.forEach((item, idx) => {
+        if (q && !item.toLowerCase().includes(q)) return;
+        const rowData = procData[item] || { onHand: "", order: "" };
+        const tr = document.createElement("tr");
+        tr.className = "hover:bg-[#fdf8f3] transition";
+        tr.innerHTML = `
+          <td class="py-2.5 px-4 text-muted font-semibold">${idx + 1}</td>
+          <td class="py-2.5 px-4 font-semibold text-espresso">${escapeHtml(item)}</td>
+          <td class="py-2 px-4">
+            <input type="text" value="${escapeHtml(rowData.onHand)}" placeholder="0"
+              oninput="updateProcValue('${item.replace(/'/g, "\\'")}', 'onHand', this.value)"
+              class="w-full px-3 py-1.5 rounded-lg border border-[#e0d5c8] bg-white text-sm focus:outline-none focus:ring-2 focus:ring-terracotta" />
+          </td>
+          <td class="py-2 px-4">
+            <input type="text" value="${escapeHtml(rowData.order)}" placeholder="0"
+              oninput="updateProcValue('${item.replace(/'/g, "\\'")}', 'order', this.value)"
+              class="w-full px-3 py-1.5 rounded-lg border border-[#e0d5c8] bg-white text-sm font-semibold text-terracotta-dark focus:outline-none focus:ring-2 focus:ring-terracotta" />
+          </td>
+          ${isOwner() ? `
+          <td class="py-2 px-3 text-center">
+            <div class="flex items-center justify-center gap-1">
+              <button onclick="editProcItem(${idx})" title="Edit item name" class="px-2 py-1 rounded-lg bg-amber-50 hover:bg-amber-600 text-amber-800 hover:text-white text-xs font-bold border border-amber-200 transition">✎</button>
+              <button onclick="removeProcItem(${idx})" title="Remove item" class="px-2 py-1 rounded-lg bg-red-50 hover:bg-red-600 text-red-700 hover:text-white text-xs font-bold border border-red-200 transition">✕</button>
+            </div>
+          </td>` : ""}
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    window.updateProcValue = (item, field, val) => {
+      if (!procData[item]) procData[item] = { onHand: "", order: "" };
+      procData[item][field] = val;
+      localStorage.setItem(PROC_STORAGE_KEY, JSON.stringify(procData));
+    };
+
+    document.getElementById("procSearchInput").oninput = renderProcTable;
+
+    window.addProcItem = () => {
+      if (!isOwner()) return;
+      const input = document.getElementById("newProcItemInput");
+      const name = (input.value || "").trim();
+      if (!name) return;
+      if (PROC_ITEMS.some(i => i.toLowerCase() === name.toLowerCase())) {
+        alert("This item is already in the list.");
+        return;
+      }
+      PROC_ITEMS.push(name);
+      localStorage.setItem(PROC_ITEMS_KEY, JSON.stringify(PROC_ITEMS));
+      input.value = "";
+      renderProcTable();
+    };
+
+    window.editProcItem = (idx) => {
+      if (!isOwner()) return;
+      const oldName = PROC_ITEMS[idx];
+      const newName = prompt("Edit procurement item name:", oldName);
+      if (newName === null) return;
+      const trimmed = newName.trim();
+      if (!trimmed || trimmed === oldName) return;
+      if (procData[oldName]) {
+        procData[trimmed] = procData[oldName];
+        delete procData[oldName];
+        localStorage.setItem(PROC_STORAGE_KEY, JSON.stringify(procData));
+      }
+      PROC_ITEMS[idx] = trimmed;
+      localStorage.setItem(PROC_ITEMS_KEY, JSON.stringify(PROC_ITEMS));
+      renderProcTable();
+    };
+
+    window.removeProcItem = (idx) => {
+      if (!isOwner()) return;
+      const item = PROC_ITEMS[idx];
+      if (!confirm(`Remove "${item}" from the procurement list?`)) return;
+      PROC_ITEMS.splice(idx, 1);
+      localStorage.setItem(PROC_ITEMS_KEY, JSON.stringify(PROC_ITEMS));
+      renderProcTable();
+    };
+
+    window.clearProcOrder = () => {
+      if (!confirm("Clear all Other Procurement Order entries?")) return;
+      procData = {};
+      localStorage.removeItem(PROC_STORAGE_KEY);
+      renderProcTable();
+    };
+
+    window.exportProcExcel = () => {
+      const branch = sessionStorage.getItem(SESSION_KEY) || "Tierra Cafe";
+      const dateStr = new Date().toLocaleDateString();
+      let csv = `"Tierra Specialty Cafe - Other Procurement Order"\n"Branch:","${branch}","Date:","${dateStr}"\n\n"No","Item","Stock On Hand","Order Qty"\n`;
+      PROC_ITEMS.forEach((item, idx) => {
+        const d = procData[item] || { onHand: "", order: "" };
+        csv += `${idx + 1},"${item.replace(/"/g, '""')}","${(d.onHand || "").replace(/"/g, '""')}","${(d.order || "").replace(/"/g, '""')}"\n`;
+      });
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `Tierra-Other-Procurement-${branch.replace(/\s+/g, "-")}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    };
+
+    window.sendProcWhatsApp = () => {
+      const branch = sessionStorage.getItem(SESSION_KEY) || "Tierra Cafe";
+      const dateStr = new Date().toLocaleDateString();
+      const lines = [];
+      PROC_ITEMS.forEach((item, idx) => {
+        const d = procData[item];
+        if (d && (d.onHand.trim() !== "" || d.order.trim() !== "")) {
+          lines.push(`${idx + 1}. ${item} | On Hand: ${d.onHand || "0"} | Order: ${d.order || "0"}`);
+        }
+      });
+      if (lines.length === 0) {
+        alert("Please enter at least one Stock On Hand or Order Qty value first.");
+        return;
+      }
+      const msg = `*TIERRA SPECIALTY CAFE - OTHER PROCUREMENT ORDER*\nBranch: *${branch}*\nDate: ${dateStr}\n\n` + lines.join("\n");
+      window.open("https://wa.me/?text=" + encodeURIComponent(msg), "_blank");
+    };
+
+    // === GOOGLE SHEETS LIVE SYNC ===
+    const SHEET_CSV_URLS = [
+      "https://docs.google.com/spreadsheets/d/e/2PACX-1vQ1snXZ-7yo19Rc-ITUb4PMx4VU882uYVyEgSnn26uR7e8IE0_xQfuCIag-WwbOtnkfakM5RXGjsbHE/pub?output=csv",
+      "https://docs.google.com/spreadsheets/d/e/2PACX-1vSzzxY1VBEzfoTtNPX0o_XXUxlbDeuDMRllJxKxHaFWd9xCC3iivS9KgvKSkCuAC7H7hJWRwQc7xeX0/pub?output=csv"
+    ];
+
+    function parseCSV(text) {
+      const rows = [];
+      let row = [];
+      let cur = "";
+      let inQuotes = false;
+      for (let i = 0; i < text.length; i++) {
+        const ch = text[i];
+        const next = text[i + 1];
+        if (inQuotes) {
+          if (ch === '"' && next === '"') { cur += '"'; i++; }
+          else if (ch === '"') { inQuotes = false; }
+          else { cur += ch; }
+        } else {
+          if (ch === '"') { inQuotes = true; }
+          else if (ch === ',') { row.push(cur); cur = ""; }
+          else if (ch === '\r' && next === '\n') { row.push(cur); rows.push(row); row = []; cur = ""; i++; }
+          else if (ch === '\n' || ch === '\r') { row.push(cur); rows.push(row); row = []; cur = ""; }
+          else { cur += ch; }
+        }
+      }
+      if (cur.length > 0 || row.length > 0) { row.push(cur); rows.push(row); }
+      return rows;
+    }
+
+    async function syncFromGoogleSheets() {
+      for (const url of SHEET_CSV_URLS) {
+        try {
+          const res = await fetch(url + "&t=" + Date.now());
+          if (!res.ok) continue;
+          const text = await res.text();
+          const rows = parseCSV(text).filter(r => r.some(c => c.trim() !== ""));
+          if (rows.length < 2) continue;
+          const headers = rows[0].map(h => h.trim().toLowerCase());
+
+          if (headers.includes("name") && headers.includes("ingredients")) {
+            const idx = (col) => headers.indexOf(col);
+            const loaded = rows.slice(1).map((r, i) => ({
+              id: "gs_" + i,
+              name: (r[idx("name")] || "").trim(),
+              category: (r[idx("category")] || "Hot Drinks").trim(),
+              yieldSize: (r[idx("yieldsize")] || "").trim(),
+              prepTime: (r[idx("preptime")] || "").trim(),
+              ingredients: (r[idx("ingredients")] || "").split(/[;\n]+/).map(s => s.trim()).filter(Boolean),
+              steps: (r[idx("steps")] || "").split(/[;\n]+/).map(s => s.trim()).filter(Boolean),
+              notes: (r[idx("notes")] || "").trim()
+            })).filter(r => r.name);
+
+            if (loaded.length > 0) {
+              recipes = loaded;
+              saveRecipes();
+              render();
+            }
+          } else if (headers.includes("item")) {
+            const itemIdx = headers.indexOf("item");
+            const loadedItems = rows.slice(1).map(r => (r[itemIdx] || "").trim()).filter(Boolean);
+            if (loadedItems.length > 0) {
+              STOCK_ITEMS = loadedItems;
+              localStorage.setItem(STOCK_ITEMS_KEY, JSON.stringify(STOCK_ITEMS));
+              if (!document.getElementById("stockSection").classList.contains("hidden")) {
+                renderStockTable();
+              }
+            }
+          }
+        } catch (e) {}
+      }
+    }
+
+    syncFromGoogleSheets();
+
+    async function syncProcFromGoogleSheet() {
+      if (!PROC_SHEET_CSV_URL) return;
+      try {
+        const res = await fetch(PROC_SHEET_CSV_URL + "&t=" + Date.now());
+        if (!res.ok) return;
+        const text = await res.text();
+        const rows = parseCSV(text).filter(r => r.some(c => c.trim() !== ""));
+        if (rows.length === 0) return;
+        const headers = rows[0].map(h => h.trim().toLowerCase());
+        const hasHeader = headers.includes("item");
+        const itemIdx = hasHeader ? headers.indexOf("item") : 0;
+        const dataRows = hasHeader ? rows.slice(1) : rows;
+        const loadedItems = dataRows.map(r => (r[itemIdx] || "").trim()).filter(Boolean);
+        if (loadedItems.length > 0) {
+          PROC_ITEMS = loadedItems;
+          localStorage.setItem(PROC_ITEMS_KEY, JSON.stringify(PROC_ITEMS));
+          if (!document.getElementById("procStockPanel").classList.contains("hidden")) {
+            renderProcTable();
+          }
+        }
+      } catch (e) {}
+    }
+
+    syncProcFromGoogleSheet();
+
+    // === TROUBLESHOOTING DATA & LOGIC ===
+    const TROUBLE_DATA = [
+      // Grinders
+      {
+        cat: "Grinders",
+        q: "My grinder is blocked - the motor sounds as though it is turning, but nothing is coming out.",
+        d: "Check that the hopper gate is open. If the gate is open but the grinder is not dispensing any coffee, then you have probably either ground the coffee much too finely or you are using an extremely oily dark roast. It takes only a couple of seconds of grinding too finely to choke up your grinder. Some designs are more prone to this issue than others.",
+        t: "Close the hopper gate, remove the hopper, grab the hoover, and vacuum out all the retained grinds from the throat of the grinder and above the burrs."
+      },
+      {
+        cat: "Grinders",
+        q: "My grinder is blocked — the motor is not turning and nothing is coming out.",
+        d: "Same as above: hopper gate closed, coffee ground much too finely, or using an extremely oily dark roast that choked the grinder.",
+        t: "Don't attempt to get the motor turning again until you've removed all the grinds that you can, lest you blow the capacitor (the part that kick-starts the motor). Capacitors burn out easily when grinders jam. The blades should begin to spin after you clear the grinds from the throat and above the burrs. If the blades still won't spin, a full-scale cleaning involving opening up the burr carrier will be necessary—get help from a trained person."
+      },
+      {
+        cat: "Grinders",
+        q: "My grinder just doesn't seem to be accurate enough. When my shot times are too short, I adjust the grind coarser. Nothing happens for a couple of shots, and then the shots go way too fast.",
+        d: "This is a grind-retention issue.",
+        t: "Purging the proper quantity of grinds from the grinder will alleviate this issue. Refer to the grind-retention chart in Lesson 2.4."
+      },
+      {
+        cat: "Grinders",
+        q: "I have a stepped grinder, and when I adjust the grind setting, the difference between each grinder setting seems to be too big. When I change the setting by just one step, the shot times change by as much as 10 seconds.",
+        d: "Some grinders are classed as 'stepped', meaning the grind setting changes in steps instead of by a variable amount. The change of one step may adjust the grind more than you want it to (common in older designs and some digital motor-driven interfaces).",
+        t: "When you want a grind setting in-between two steps, alter your beverage weight slightly to increase or decrease extraction as required. If using a machine with preset shot sizes, use the finer grind setting and reduce your dose of coffee slightly to allow for an increased flow rate."
+      },
+      {
+        cat: "Grinders",
+        q: "My grinder is not switching on, but everything appears to be normal.",
+        d: "Certain grinder designs have a hopper safety switch (a plastic pin that lodges into a housing when the hopper is tightly screwed onto the grinder). On other models, a circuit breaker located on the side or bottom of the grinder cuts off the current when the machine experiences a considerable load.",
+        t: "Ensure that the hopper is seated correctly in the grinder and try tightening the screw that fastens the hopper onto the grinder. If the external circuit breaker button is pushed out on your Mahlkoenig EK43 model grinder, follow the manufacturer's user manual."
+      },
+
+      // Espresso Machines
+      {
+        cat: "Espresso Machines",
+        q: "My machine is making a whirring noise.",
+        d: "It sounds as though the machine's pump is 'pressure hunting'. That means there's not enough incoming water pressure—maybe the water supply to the machine has been cut off.",
+        t: "Don't attempt to run the pump at all until this situation is resolved. Pumps that get air in them burn out very quickly."
+      },
+      {
+        cat: "Espresso Machines",
+        q: "When I flush the group, the group head makes a hissing noise.",
+        d: "This usually means the water coming out of the machine has boiled. Machines sitting idle can overheat, or overheat if you've been running more water out than appropriate. It can also occur when the water supply is cut off (boiler filled with air), or at high altitudes where the boiling point is lower.",
+        t: "Try to reduce the amount of water coming out of your machine when rinsing. Don't use the group head as a font to clean equipment; just use it for espresso making."
+      },
+      {
+        cat: "Espresso Machines",
+        q: "I can't get the portafilter into the group head.",
+        d: "Usually means you aren't holding the filter basket perfectly horizontal. Other causes: buildup of coffee residue on the shower screen or around the gasket, filter basket not housed correctly, basket too big for the portafilter, or you have dosed much too much coffee.",
+        t: "Focus on leveling the basket, not the handle of the portafilter (handles usually angle slightly downwards). Give the group seals a good scrub. Try pushing the basket in deeper. Be sure you have zeroed the portafilter correctly on the scale, and ensure you aren't overdosing the basket."
+      },
+      {
+        cat: "Espresso Machines",
+        q: "Pucks of coffee are getting stuck to the shower screen when I remove the portafilter.",
+        d: "This usually signifies that you are running at quite high pressure on your pump.",
+        t: "Check the pump pressure and mention this issue to a qualified person. If a puck gets stuck, catch it in the portafilter by holding it under the group head while flushing a small amount of water. If it falls onto the drip tray, do not flush it down the drain—push it to the side, let it dry a little, and remove it to a bin."
+      },
+      {
+        cat: "Espresso Machines",
+        q: "My group head is leaking during the shot.",
+        d: "The rubber gasket may be wearing out or cracked. Or there is a buildup of coffee residue around the gasket (from forgetting to wipe the top of the filter basket). Possibly, you just aren't pushing the handle far enough.",
+        t: "Give the gasket a cleaning. Gaskets should be changed at least twice a year (over time they get hard and crack). Be sure to remove any grinds from the top of the filter basket before insertion."
+      },
+      {
+        cat: "Espresso Machines",
+        q: "My portafilters are not locking into place properly. Sometimes during brewing they slip back and fall out onto the drip tray, making a big mess.",
+        d: "This sounds like a cleaning issue. The gaskets can be lubricated by a buildup of coffee oils, allowing portafilters to slowly ease their way out under load. Also occurs after several (e.g., six) months when the rubber hardens.",
+        t: "Clean the gasket with coffee soap and a small scrubbing brush."
+      },
+
+      // Boilers & Steam Wands
+      {
+        cat: "Boilers & Steam Wands",
+        q: "My steam wand is too aggressive. Milk keeps spilling out of my milk pitcher.",
+        d: "This could be caused by excessive steam boiler pressure, or having very large holes in the steam wand tip.",
+        t: "Check the pressure gauge; if it is higher than 1.3 bars or higher than usual, ask a qualified person to assist. If you serve large drinks or steam for multiple drinks at once, use a larger milk pitcher to steam in and transfer to a smaller pitcher if needed."
+      },
+      {
+        cat: "Boilers & Steam Wands",
+        q: "It is taking too long to heat up my milk.",
+        d: "This might result from insufficient boiler pressure or a blockage in the steam wand tip.",
+        t: "First, check that your steam wand tip is not blocked by milk residue (consult a qualified person before unscrewing it). Check the pressure gauge; if lower than 1 bar, milk heats slowly—consult a qualified person before increasing boiler pressure. An easier solution might be a steam wand tip with larger holes."
+      },
+      {
+        cat: "Boilers & Steam Wands",
+        q: "My steam wand tip is droopy and won't stay in position.",
+        d: "A spring positioned where the steam wand attaches to the machine provides tension. When it becomes droopy, the spring needs to be stretched or replaced to increase resistance.",
+        t: "A qualified person can service the steam wand."
+      },
+      {
+        cat: "Boilers & Steam Wands",
+        q: "My steam wand tip is squeaky and/or won't move freely.",
+        d: "Over time, the housing builds up residue.",
+        t: "A qualified person can service the steam wand and apply some food-safe silicone lubricant to allow the steam wand to move freely."
+      },
+      {
+        cat: "Boilers & Steam Wands",
+        q: "My steam wand makes a horrible squealing noise every time I steam milk.",
+        d: "You might have underaerated your milk, not opened up the steam wand valve far enough, or have insufficient pressure in your steam boiler.",
+        t: "Increase your aeration to 20% or more and spin the steam knob far enough. Older machines lose pressure if you draw lots of hot water for teas/americanos—consider using a kettle or urn for hot water (in collaboration with management)."
+      },
+
+      // Milk
+      {
+        cat: "Milk",
+        q: "My milk is too bubbly.",
+        d: "This usually signifies that you added air to the milk late in the process, you overaerated your milk, or both.",
+        t: "Entrain air before the milk warms to body temperature. Don't attempt to aerate milk over 50% except to make cappuccinos, which traditionally require around 66% aeration."
+      },
+      {
+        cat: "Milk",
+        q: "My milk isn't foamy enough.",
+        d: "When milk is underaerated, you have increased the volume by less than 20%.",
+        t: "Spend more time at the beginning of the steaming process with the steam wand at the surface. If your machine has a rotating steam wand valve, you might need to open the valve a little more."
+      },
+      {
+        cat: "Milk",
+        q: "The last drink I make foams differently and tastes different from the first drink I make from the same bottle.",
+        d: "Your milk might be unhomogenised. In unhomogenised milk, the cream floats to the top and eventually forms a separate layer.",
+        t: "If your milk is unhomogenised, give the bottle a good shake before you portion the milk out, in order to mix in the cream."
+      },
+      {
+        cat: "Milk",
+        q: "The foam begins breaking up immediately after I finish steaming my milk.",
+        d: "The milk may have gone sour, there may have been some change in the cows' diet, or lipolysis (lipase enzyme multiplying) is occurring. It could also be the result of UV light damage.",
+        t: "Sour milk can't hold foam at all. Check to ensure that your milk is not being stored in direct exposure to sunlight."
+      },
+
+      // Drinks
+      {
+        cat: "Drinks",
+        q: "I see coffee grinds in the bottom of customers' cups.",
+        d: "Coffee grinds being pushed through the holes in the filter basket (very small particles are normal; numerous/larger ones mean spouts or naked portafilter base got covered in grinds during dosing). Can also be caused by grinder burrs becoming blunt.",
+        t: "Keep portafilter spouts off the work surface—tamp with spouts leaning off the bench. Keep a paintbrush near the grinder to clean excess grinds. If burrs have done more than ~1,000 kg of beans, order replacement burrs."
+      },
+      {
+        cat: "Drinks",
+        q: "Why is my beverage weight smaller (or larger) this time than it was the last time I made a shot?",
+        d: "Coffee grinds absorb water (1.4 g of water per 1 g of coffee). If your beverage is unexpectedly small, you probably overdosed the coffee. If unexpectedly large, you probably underdosed.",
+        t: "Check, using a scale, to ensure the grinder timer is correctly calibrated."
+      },
+      {
+        cat: "Drinks",
+        q: "The foam on my drinks breaks up faster than it does when I use my colleagues' milk.",
+        d: "When large bubbles are mixed amongst smaller ones, the bigger bubbles steal air away from the smaller ones, causing milk foam to break up quickly (Ostwald ripening).",
+        t: "To make only small bubbles, add air at the beginning of steaming and do not aerate by more than 66% (closer to 30% produces smaller bubbles)."
+      },
+      {
+        cat: "Drinks",
+        q: "When I split my milk, the first drink is always foamier than the second.",
+        d: "Refer to the Four Quarters Method protocol (Lesson 4.4).",
+        t: "Do not delay the milk-splitting process by more than 10 seconds after steaming. Wipe, purge, then immediately split the milk. Ensure you pour three-quarters out with the first split and don't pour too slowly."
+      },
+      {
+        cat: "Drinks",
+        q: "Customers have complained that my drinks are too cold, but they feel very hot on my hand when I'm heating the milk.",
+        d: "Complaints usually begin when serving temperature is below 55°C. Unheated ceramic cups take 5°C from a drink, or cups stacked too high on the machine aren't being preheated properly.",
+        t: "Restock cups onto the top of the espresso machine (don't stack more than three rows high). Regularly use a digital thermometer to test serving temperatures."
+      }
+    ];
+
+    let activeTroubleCat = "Grinders";
+
+    function renderTroubleshooting() {
+      const cats = ["Grinders", "Espresso Machines", "Boilers & Steam Wands", "Milk", "Drinks"];
+      const bar = document.getElementById("troubleCategoryBar");
+      bar.innerHTML = "";
+      cats.forEach(c => {
+        const btn = document.createElement("button");
+        btn.className = c === activeTroubleCat
+          ? "px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold bg-terracotta text-white shadow-sm transition cursor-pointer"
+          : "px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold bg-[#faf6f0] text-muted border border-[#e0d5c8] hover:bg-latte transition cursor-pointer";
+        btn.textContent = c;
+        btn.onclick = () => {
+          activeTroubleCat = c;
+          renderTroubleshooting();
+        };
+        bar.appendChild(btn);
+      });
+
+      const grid = document.getElementById("troubleGrid");
+      grid.innerHTML = "";
+      TROUBLE_DATA.filter(item => item.cat === activeTroubleCat).forEach((item, idx) => {
+        const card = document.createElement("article");
+        card.className = "card group";
+        card.onclick = () => card.classList.toggle("flipped");
+        card.innerHTML = `
+          <div class="card-inner">
+            <div class="card-front rounded-2xl border border-[#e6d8c8] shadow-md group-hover:shadow-xl group-hover:-translate-y-1 transition-all duration-300 bg-white flex flex-col overflow-hidden">
+              <div class="h-3 w-full bg-gradient-to-r from-[#3b2314] via-[#5c361e] to-[#7c4928]"></div>
+              <div class="flex-1 flex flex-col items-center justify-center p-6 text-center bg-gradient-to-b from-white to-[#fdf8f3]">
+                <span class="px-3 py-0.5 rounded-full text-[11px] font-bold border bg-[#f5ebe0] text-[#4a2c18] border-[#e2cbb5] mb-3">🔧 ${escapeHtml(item.cat)} • Q${idx + 1}</span>
+                <h3 class="text-base sm:text-lg font-bold text-espresso leading-snug">${escapeHtml(item.q)}</h3>
+                <span class="mt-5 inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-latte text-[11px] font-bold uppercase tracking-wider text-roast">Tap for Diagnosis &amp; Treatment →</span>
+              </div>
+            </div>
+            <div class="card-back rounded-2xl border border-[#e0d5c8] shadow-2xl bg-white flex flex-col overflow-hidden">
+              <div class="bg-gradient-to-r from-[#3b2314] via-[#5c361e] to-[#7c4928] text-white px-5 py-4">
+                <span class="text-[11px] font-bold uppercase tracking-wider bg-black/20 px-2.5 py-0.5 rounded-full">🔧 ${escapeHtml(item.cat)}</span>
+                <h3 class="text-base sm:text-lg font-bold leading-snug mt-2">${escapeHtml(item.q)}</h3>
+              </div>
+              <div class="p-5 sm:p-6 overflow-y-auto flex-1 space-y-4">
+                <div class="bg-[#fdf3e7] border border-[#f0d6b8] border-l-4 border-l-amber-600 p-4 rounded-xl">
+                  <p class="text-xs font-bold uppercase tracking-wider text-amber-900 mb-1.5">🔍 Diagnosis</p>
+                  <p class="text-sm text-espresso leading-relaxed">${escapeHtml(item.d)}</p>
+                </div>
+                <div class="bg-[#eef6f1] border border-[#c8dcd2] border-l-4 border-l-emerald-700 p-4 rounded-xl">
+                  <p class="text-xs font-bold uppercase tracking-wider text-emerald-900 mb-1.5">✅ Treatment</p>
+                  <p class="text-sm text-espresso leading-relaxed">${escapeHtml(item.t)}</p>
+                </div>
+              </div>
+              <div class="no-print flex items-center justify-between px-4 py-2.5 bg-[#faf7f3] border-t border-[#e0d5c8]" onclick="event.stopPropagation()">
+                <button class="px-3 py-1 rounded-lg border border-[#e0d5c8] text-xs font-semibold text-espresso hover:bg-latte" onclick="this.closest('.card').classList.remove('flipped')">← Flip Back</button>
+              </div>
+            </div>
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+    }
+
+    // === INTERVIEW EVALUATION LOGIC (OWNER ONLY) ===
+    const INTERVIEW_RUBRIC = [
+      {
+        criteria: "Espresso & Puck Prep",
+        points: [
+          { title: "Dose accuracy & low waste", desc: "Hits target dry dose (±0.1g–0.2g), purges retention properly, minimizes dialing-in waste." },
+          { title: "Clean distribution & level tamp", desc: "Breaks clumps evenly, wipes rim/ears clean, tamps flat with safe wrist posture (no post-tamp tapping)." },
+          { title: "Extraction control & machine care", desc: "Flushes group head before locking in gently, starts shot immediately to prevent scorching." },
+          { title: "Independent shot troubleshooting", desc: "Diagnoses problems and makes logical, one-variable tweaks." }
+        ]
+      },
+      {
+        criteria: "Milk & Drink Quality",
+        points: [
+          { title: "Strict steam wand hygiene", desc: "Purges before and after steaming and wipes wand immediately with dedicated damp cloth." },
+          { title: "Glossy microfoam & temp control", desc: "Proper tip placement/vortex, silky integrated foam without large bubbles, screeching, or scorching." },
+          { title: "Drink differentiation & pouring", desc: "Clear foam thickness difference between Cortado, Flat White, Latte, and with centered pour." },
+          { title: "Milk dosing & clean presentation", desc: "Minimizes leftover milk waste in the pitcher and serves cups with zero drips on the rim." }
+        ]
+      },
+      {
+        criteria: "V60 & Sensory",
+        points: [
+          { title: "Filter prep & preheating", desc: "Rinses paper filter thoroughly to remove paper taste and preheats dripper/server." },
+          { title: "Controlled pour & timing", desc: "Maintains steady kettle flow, proper bloom agitation, and hits target total brew time." },
+          { title: "Active tasting before serving", desc: "Stirs espresso and swirls filter brews to taste rather than serving drinks blindly." },
+          { title: "Accurate flavor articulation", desc: "Clearly identifies acidity, sweetness, bitterness, body, aftertaste, and balance during tasting." }
+        ]
+      },
+      {
+        criteria: "Mini-Rush Sequencing and Coachability",
+        points: [
+          { title: "Smart order of operations", desc: "Start with V60, followed by a milk-based drink, and finish with espresso." },
+          { title: "Composure & consistency under speed", desc: "Maintains accurate dosing, clean puck prep, and steady pace during a simulated rush." },
+          { title: "Clean-as-you-go discipline", desc: "Keeps dosing mat, counter, and knock-box area tidy while moving between orders." },
+          { title: "Zero wasted motion", desc: "Moves smoothly around the bar without fumbling tools, forgetting steps, or backtracking." }
+        ]
+      },
+      {
+        criteria: "Hygiene & Bar Reset",
+        points: [
+          { title: "Strict cloth separation", desc: "Keeps steam wand, counter, and portafilter cloths strictly separated at all times." },
+          { title: "Personal hygiene & safe handling", desc: "Clean hands/nails, avoids touching face/hair or cup rims, uses tongs/scoops for ice and garnishes." },
+          { title: "Immediate rinsing of tools", desc: "Rinses milk pitchers, V60 servers, and tasting spoons right after use." },
+          { title: "Complete station reset after rush", desc: "Wipes drip tray/tamping station, cleans basket, and leaves portafilter warm in group head." }
+        ]
+      },
+      {
+        criteria: "Attitude & Hospitality",
+        points: [
+          { title: "Coachability without ego", desc: "Accepts mid-trial feedback or recipe corrections calmly and applies them on the next drink." },
+          { title: "Calm composure under pressure", desc: "Stays polite, steady, and respectful, never frustrated, snappy, or panicky when timed." },
+          { title: "Respect for equipment & bar tools", desc: "Handles portafilters, steam wands, scales, and pitchers carefully without slamming or rough handling." },
+          { title: "Proactive team mindset", desc: "Steps in to restock cups/milk, wipe counters, clear sink, or assist teammates without waiting to be asked." }
+        ]
+      }
+    ];
+
+    function renderInterviewForm() {
+      const container = document.getElementById("interviewCriteriaList");
+      if (container.children.length > 0) return;
+
+      INTERVIEW_RUBRIC.forEach((sec, sIdx) => {
+        const card = document.createElement("div");
+        card.className = "border border-[#e0d5c8] rounded-2xl overflow-hidden bg-white shadow-sm";
+        card.innerHTML = `
+          <div class="bg-latte px-4 py-3 flex items-center justify-between border-b border-[#e0d5c8]">
+            <h3 class="font-bold text-espresso text-sm sm:text-base">${sIdx + 1}. ${escapeHtml(sec.criteria)}</h3>
+            <div class="flex items-center gap-1.5 text-xs font-bold text-terracotta-dark bg-white px-3 py-1 rounded-full border border-[#e0d5c8]">
+              Score: <span id="secScore_${sIdx}">0</span> / 4
+            </div>
+          </div>
+          <div class="divide-y divide-[#efe5d8]">
+            ${sec.points.map((pt, pIdx) => `
+              <div class="p-3.5 grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
+                <label class="md:col-span-7 flex items-start gap-3 cursor-pointer">
+                  <input type="checkbox" data-sec="${sIdx}" onchange="recalcInterviewScore()" class="int-check mt-1 w-4 h-4 accent-terracotta rounded" />
+                  <span class="text-xs sm:text-sm text-espresso leading-relaxed">
+                    <strong class="font-bold">${escapeHtml(pt.title)}:</strong> ${escapeHtml(pt.desc)}
+                  </span>
+                </label>
+                <div class="md:col-span-5">
+                  <input type="text" placeholder="Remarks..." class="w-full px-3 py-1.5 rounded-lg border border-[#e0d5c8] bg-[#fdfaf6] text-xs sm:text-sm text-espresso focus:outline-none focus:ring-2 focus:ring-terracotta" />
+                </div>
+              </div>
+            `).join("")}
+          </div>
+        `;
+        container.appendChild(card);
+      });
+    }
+
+    window.recalcInterviewScore = () => {
+      let total = 0;
+      INTERVIEW_RUBRIC.forEach((_, sIdx) => {
+        const checked = document.querySelectorAll(`.int-check[data-sec="${sIdx}"]:checked`).length;
+        const el = document.getElementById(`secScore_${sIdx}`);
+        if (el) el.textContent = checked;
+        total += checked;
+      });
+      document.getElementById("intTotalScore").textContent = `${total} / 24`;
+    };
+
+    window.resetInterviewForm = () => {
+      if (!confirm("Clear all interview evaluation fields?")) return;
+      document.getElementById("intCandidate").value = "";
+      document.getElementById("intDate").value = "";
+      document.getElementById("intPosition").value = "";
+      document.getElementById("intAssessor").value = "";
+      document.getElementById("intNotes").value = "";
+      document.querySelectorAll('input[name="intDecision"]').forEach(r => r.checked = false);
+      document.querySelectorAll("#interviewCriteriaList input[type='checkbox']").forEach(c => c.checked = false);
+      document.querySelectorAll("#interviewCriteriaList input[type='text']").forEach(t => t.value = "");
+      recalcInterviewScore();
+    };
+
+    window.printInterviewPDF = () => {
+      const origTitle = document.title;
+      const cand = (document.getElementById("intCandidate").value || "").trim();
+      document.title = cand ? `Tierra Barista Assessment - ${cand}` : "Tierra Barista Assessment";
+      window.print();
+      setTimeout(() => { document.title = origTitle; }, 500);
+    };
 
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", () => {
