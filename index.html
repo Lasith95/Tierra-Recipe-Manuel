@@ -377,6 +377,11 @@
               </div>
               <button onclick="sendChecklistToOrder()" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-espresso text-xs sm:text-sm font-extrabold shadow transition">➕ Send Checked to To Collect</button>
             </div>
+            <div class="flex flex-wrap gap-2 items-center bg-white p-3 rounded-xl border border-[#e0d5c8]">
+              <input type="text" id="newChecklistItemName" placeholder="Type item name manually..." class="flex-1 min-w-[160px] px-3 py-1.5 rounded-lg border border-[#e0d5c8] bg-[#fdfaf6] text-xs sm:text-sm text-espresso" />
+              <input type="text" id="newChecklistItemQty" placeholder="Qty (e.g. 2)" class="w-28 px-3 py-1.5 rounded-lg border border-[#e0d5c8] bg-[#fdfaf6] text-xs sm:text-sm text-espresso" />
+              <button type="button" onclick="addManualChecklistItem()" class="px-3.5 py-1.5 rounded-lg bg-espresso hover:bg-roast text-white text-xs font-bold transition">+ Add</button>
+            </div>
             <div id="boChecklistItems" class="divide-y divide-[#efe5d8] border border-[#e0d5c8] rounded-xl overflow-hidden bg-white"></div>
           </div>
           <div id="ordersGrid" class="p-5 space-y-5"></div>
@@ -3481,6 +3486,22 @@
         `;
       }).join("");
     }
+
+    window.addManualChecklistItem = () => {
+      const nameEl = document.getElementById("newChecklistItemName");
+      const qtyEl = document.getElementById("newChecklistItemQty");
+      const name = (nameEl.value || "").trim();
+      const qty = (qtyEl.value || "").trim();
+      if (!name) return;
+      if (!PROC_ITEMS.some(i => i.toLowerCase() === name.toLowerCase())) {
+        PROC_ITEMS.unshift(name);
+        localStorage.setItem(PROC_ITEMS_KEY, JSON.stringify(PROC_ITEMS));
+      }
+      checklistState[name] = { checked: true, qty: qty || "1" };
+      nameEl.value = "";
+      qtyEl.value = "";
+      renderBoChecklist();
+    };
 
     window.toggleChecklistItem = (item, checked) => {
       if (!checklistState[item]) checklistState[item] = { checked: false, qty: "" };
