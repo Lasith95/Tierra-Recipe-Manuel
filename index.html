@@ -13,6 +13,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   <script>
     tailwind.config = {
       theme: {
@@ -173,6 +174,7 @@
       <button id="tabRecipes" onclick="switchMainTab('recipes')" class="px-5 py-2.5 rounded-xl bg-terracotta text-white font-bold text-sm shadow-sm transition">📖 Recipe Manual</button>
       <button id="tabStock" onclick="switchMainTab('stock')" class="px-5 py-2.5 rounded-xl bg-white text-espresso border border-[#e0d5c8] hover:bg-latte font-bold text-sm transition">📦 Stock Order</button>
       <button id="tabTrouble" onclick="switchMainTab('trouble')" class="px-5 py-2.5 rounded-xl bg-white text-espresso border border-[#e0d5c8] hover:bg-latte font-bold text-sm transition">🔧 Troubleshooting</button>
+      <button id="tabPlaceOrders" onclick="switchMainTab('placeOrders')" class="px-5 py-2.5 rounded-xl bg-white text-espresso border border-[#e0d5c8] hover:bg-latte font-bold text-sm transition">🛒 Place Orders</button>
       <button id="tabInterview" onclick="switchMainTab('interview')" class="hidden px-5 py-2.5 rounded-xl bg-white text-espresso border border-[#e0d5c8] hover:bg-latte font-bold text-sm transition">📝 Interview</button>
     </div>
 
@@ -275,6 +277,113 @@
         <div class="flex flex-wrap gap-2" id="troubleCategoryBar"></div>
       </div>
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6" id="troubleGrid"></div>
+    </div>
+
+    <!-- Place Orders Section (Bar Order Tracker) -->
+    <div id="placeOrdersSection" class="hidden space-y-5">
+      <div class="bg-white rounded-2xl border border-[#e0d5c8] shadow-md overflow-hidden">
+        <!-- Header -->
+        <div class="bg-gradient-to-r from-[#231710] via-[#3d2618] to-[#5a321e] text-white px-5 py-4 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <span class="text-[11px] font-bold uppercase tracking-widest text-amber-300">Collections</span>
+            <h2 class="font-display text-xl sm:text-2xl font-bold">Bar orders</h2>
+            <p id="boSummaryLine" class="text-xs sm:text-sm text-[#e2d5c8] mt-0.5">Loading...</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="toggleNewBarOrderForm()" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-espresso text-xs sm:text-sm font-extrabold shadow transition">+ New order</button>
+            <button onclick="exportAllBarOrdersExcel()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold shadow transition">📊 Export all to Excel</button>
+            <button onclick="toggleBoSettings()" class="px-3 py-2 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 text-white text-xs font-bold transition">⚙️</button>
+          </div>
+        </div>
+
+        <!-- Accounts Email Settings -->
+        <div id="boSettingsPanel" class="hidden p-4 bg-[#faf6f0] border-b border-[#e0d5c8] flex flex-wrap items-center justify-between gap-3">
+          <div class="flex-1 min-w-[220px]">
+            <label class="block text-xs font-bold uppercase tracking-wider text-muted mb-1">Accounts Email Address</label>
+            <input type="email" id="boAccountsEmail" placeholder="accounts@tierracafe.com" class="w-full sm:max-w-sm px-3 py-1.5 rounded-lg border border-[#e0d5c8] bg-white text-sm text-espresso" />
+          </div>
+          <button onclick="saveBoSettings()" class="px-4 py-2 rounded-xl bg-espresso text-white text-xs font-bold">Save Email</button>
+        </div>
+
+        <!-- Section Sub-Tabs -->
+        <div class="px-4 pt-3 bg-[#faf6f0] border-b border-[#e0d5c8] flex flex-wrap gap-2">
+          <button onclick="setBoMainView('orders')" id="boViewOrdersBtn" class="px-4 py-2 rounded-t-xl bg-white border border-b-0 border-[#e0d5c8] text-xs sm:text-sm font-bold text-espresso">📦 Bar orders</button>
+          <button onclick="setBoMainView('extras')" id="boViewExtrasBtn" class="px-4 py-2 rounded-t-xl text-xs sm:text-sm font-bold text-muted hover:text-espresso">🔄 Alternatives &amp; warehouse extras <span id="boExtrasCountBadge" class="ml-1 px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[11px]">0</span></button>
+        </div>
+
+        <!-- New Bar Order Form (Collapsible) -->
+        <div id="newBarOrderPanel" class="hidden p-5 bg-[#faf6f0] border-b border-[#e0d5c8] space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="font-bold text-espresso text-base">New bar order</h3>
+            <button type="button" onclick="toggleNewBarOrderForm()" class="text-xs font-bold text-muted hover:text-espresso">✕ Close</button>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label class="block text-xs font-bold uppercase tracking-wider text-muted mb-1">Title</label>
+              <input type="text" id="boTitle" placeholder="Tierra Yas bar order" class="w-full px-3 py-2 rounded-xl border border-[#e0d5c8] bg-white text-sm text-espresso" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold uppercase tracking-wider text-muted mb-1">Collect On</label>
+              <input type="date" id="boDate" class="w-full px-3 py-2 rounded-xl border border-[#e0d5c8] bg-white text-sm text-espresso" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold uppercase tracking-wider text-muted mb-1">At</label>
+              <input type="time" id="boTime" value="12:00" class="w-full px-3 py-2 rounded-xl border border-[#e0d5c8] bg-white text-sm text-espresso" />
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-bold uppercase tracking-wider text-muted mb-1">Note (Optional)</label>
+            <input type="text" id="boNote" placeholder="e.g. Collect before going to Yas" class="w-full px-3 py-2 rounded-xl border border-[#e0d5c8] bg-white text-sm text-espresso" />
+          </div>
+
+          <div class="bg-white p-3.5 rounded-xl border border-[#e0d5c8] space-y-2">
+            <label class="block text-xs font-bold uppercase tracking-wider text-muted">Paste Your List</label>
+            <textarea id="boPasteList" rows="3" placeholder="Whipped cream bottles - 3&#10;Saffron - 1 box&#10;Jivara chocolate - 3kg" class="w-full px-3 py-2 rounded-lg border border-[#e0d5c8] bg-[#fdfaf6] text-sm text-espresso"></textarea>
+            <button type="button" onclick="addPastedBarItems()" class="px-3.5 py-1.5 rounded-lg bg-espresso hover:bg-roast text-white text-xs font-bold transition">+ Add pasted items</button>
+          </div>
+
+          <div>
+            <p class="text-xs font-bold uppercase tracking-wider text-muted mb-2">Your Usual Items — Tap to Add</p>
+            <div class="flex flex-wrap gap-1.5" id="boUsualItemsBar"></div>
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <p class="text-xs font-bold uppercase tracking-wider text-muted">Items</p>
+              <button type="button" onclick="addDraftBarItem()" class="text-xs font-bold text-terracotta hover:underline">+ Add another item</button>
+            </div>
+            <div id="boDraftItems" class="space-y-2"></div>
+          </div>
+
+          <button type="button" onclick="saveBarOrder()" class="w-full py-3 rounded-xl bg-amber-500 hover:bg-amber-600 text-espresso font-extrabold text-sm shadow transition">Save order</button>
+        </div>
+
+        <!-- View 1: Bar Orders -->
+        <div id="boOrdersView">
+          <div class="p-4 border-b border-[#e0d5c8] bg-[#faf6f0] flex flex-wrap items-center justify-between gap-3">
+            <div class="flex gap-1.5 bg-latte p-1 rounded-xl">
+              <button onclick="setBoFilter('to_collect')" id="boTabToCollect" class="px-3.5 py-1.5 rounded-lg bg-terracotta text-white text-xs font-bold shadow-sm transition">To collect</button>
+              <button onclick="setBoFilter('collected')" id="boTabCollected" class="px-3.5 py-1.5 rounded-lg text-espresso text-xs font-bold transition">Collected</button>
+              <button onclick="setBoFilter('all')" id="boTabAll" class="px-3.5 py-1.5 rounded-lg text-espresso text-xs font-bold transition">All</button>
+            </div>
+            <input type="text" id="boSearchInput" oninput="renderPlaceOrders()" placeholder="Search items — saffron, beans..." class="w-full sm:w-64 px-3.5 py-2 rounded-xl border border-[#e0d5c8] bg-white text-sm text-espresso focus:outline-none focus:ring-2 focus:ring-terracotta" />
+          </div>
+          <div id="ordersGrid" class="p-5 space-y-5"></div>
+        </div>
+
+        <!-- View 2: Alternatives & Warehouse Extras -->
+        <div id="boExtrasView" class="hidden p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex gap-1.5 bg-latte p-1 rounded-xl">
+              <button onclick="setExtrasFilter('all')" id="exTabAll" class="px-3 py-1.5 rounded-lg bg-terracotta text-white text-xs font-bold">All</button>
+              <button onclick="setExtrasFilter('alternative')" id="exTabAlt" class="px-3 py-1.5 rounded-lg text-espresso text-xs font-bold">Alternatives</button>
+              <button onclick="setExtrasFilter('warehouse')" id="exTabWh" class="px-3 py-1.5 rounded-lg text-espresso text-xs font-bold">Warehouse extras</button>
+            </div>
+            <button onclick="openAddExtraModal()" class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-espresso text-xs font-extrabold shadow">+ Add entry</button>
+          </div>
+          <div id="boExtrasList" class="space-y-3"></div>
+        </div>
+      </div>
     </div>
 
     <!-- Interview Evaluation Section (Owner Only) -->
@@ -2254,10 +2363,12 @@
       const recipesSec = document.getElementById("recipesSection");
       const stockSec = document.getElementById("stockSection");
       const troubleSec = document.getElementById("troubleSection");
+      const placeOrdersSec = document.getElementById("placeOrdersSection");
       const interviewSec = document.getElementById("interviewSection");
       const tabR = document.getElementById("tabRecipes");
       const tabS = document.getElementById("tabStock");
       const tabT = document.getElementById("tabTrouble");
+      const tabP = document.getElementById("tabPlaceOrders");
       const tabI = document.getElementById("tabInterview");
 
       const activeCls = "px-5 py-2.5 rounded-xl bg-terracotta text-white font-bold text-sm shadow-sm transition";
@@ -2266,10 +2377,12 @@
       recipesSec.classList.add("hidden");
       stockSec.classList.add("hidden");
       troubleSec.classList.add("hidden");
+      placeOrdersSec.classList.add("hidden");
       interviewSec.classList.add("hidden");
       tabR.className = idleCls;
       tabS.className = idleCls;
       tabT.className = idleCls;
+      tabP.className = idleCls;
       if (tabI) tabI.className = isOwner() ? idleCls : "hidden";
 
       if (tab === "stock") {
@@ -2280,6 +2393,10 @@
         troubleSec.classList.remove("hidden");
         tabT.className = activeCls;
         renderTroubleshooting();
+      } else if (tab === "placeOrders") {
+        placeOrdersSec.classList.remove("hidden");
+        tabP.className = activeCls;
+        renderPlaceOrders();
       } else if (tab === "interview" && isOwner()) {
         interviewSec.classList.remove("hidden");
         tabI.className = activeCls;
@@ -3044,6 +3161,616 @@
       document.title = cand ? `Tierra Barista Assessment - ${cand}` : "Tierra Barista Assessment";
       window.print();
       setTimeout(() => { document.title = origTitle; }, 500);
+    };
+
+    // === BAR ORDER TRACKER (STOCK COLLECTIONS) ===
+    const ORDERS_STORAGE_KEY = "tierra_bar_orders_v3";
+    const EXTRAS_STORAGE_KEY = "tierra_bar_extras_v1";
+    const ACCOUNTS_EMAIL_KEY = "tierra_accounts_email";
+
+    const SEED_BAR_ORDERS = [
+      {
+        id: "bo_seed_1",
+        title: "Tierra Yas bar order",
+        date: "2026-12-21",
+        time: "12:00",
+        note: "",
+        items: [
+          { name: "Cerilac Sauce", ordered: "400g", received: "", collected: false },
+          { name: "Jivara chocolate chips", ordered: "200g", received: "", collected: false },
+          { name: "Maxroll", ordered: "1 box", received: "", collected: false },
+          { name: "V60 filter papers", ordered: "1 pack", received: "", collected: false },
+          { name: "Saffron", ordered: "1 box", received: "", collected: false },
+          { name: "Whipped cream bottles", ordered: "3", received: "", collected: false },
+          { name: "Hibiscus", ordered: "1L", received: "", collected: false },
+          { name: "Lactose free milk", ordered: "2L", received: "", collected: false },
+          { name: "8oz paper cups", ordered: "5 Lines", received: "", collected: false },
+          { name: "Double cream (2L)", ordered: "4 pcs", received: "", collected: false }
+        ]
+      },
+      {
+        id: "bo_seed_2",
+        title: "Tierra Yas bar order",
+        date: "2026-12-23",
+        time: "12:00",
+        note: "",
+        items: [
+          { name: "Whipped cream bottles", ordered: "3", received: "", collected: false },
+          { name: "Saffron", ordered: "1 box", received: "", collected: false },
+          { name: "Cerelac Sauce", ordered: "1200g", received: "", collected: false },
+          { name: "Big paper cups", ordered: "5 Lines", received: "", collected: false },
+          { name: "Brazil beans", ordered: "2kg", received: "", collected: false },
+          { name: "Gallon water", ordered: "2", received: "", collected: false },
+          { name: "Lactose free milk", ordered: "2L", received: "", collected: false },
+          { name: "Chocolate ball", ordered: "50 pcs", received: "", collected: false },
+          { name: "Jivara chocolate", ordered: "3kg", received: "", collected: false },
+          { name: "Double cream milk", ordered: "6 pcs", received: "", collected: false },
+          { name: "Strawberry", ordered: "1 box", received: "", collected: false }
+        ]
+      }
+    ];
+
+    const USUAL_BAR_ITEMS = [
+      { name: "Saffron", qty: "1 box" },
+      { name: "Whipped cream bottles", qty: "3" },
+      { name: "Jivara chocolate", qty: "3kg" },
+      { name: "Brazil beans", qty: "2kg" },
+      { name: "Double cream (2L)", qty: "4 pcs" },
+      { name: "Lactose free milk", qty: "2L" },
+      { name: "8oz paper cups", qty: "5 Lines" },
+      { name: "Cerelac Sauce", qty: "800g" },
+      { name: "Hibiscus", qty: "1L" }
+    ];
+
+    let barOrders = (() => {
+      try {
+        const saved = localStorage.getItem(ORDERS_STORAGE_KEY);
+        if (saved) return JSON.parse(saved);
+      } catch (e) {}
+      return JSON.parse(JSON.stringify(SEED_BAR_ORDERS));
+    })();
+
+    let barExtras = (() => {
+      try {
+        const saved = localStorage.getItem(EXTRAS_STORAGE_KEY);
+        if (saved) return JSON.parse(saved);
+      } catch (e) {}
+      return [];
+    })();
+
+    let draftBarItems = [];
+    let boFilter = "to_collect";
+    let extrasFilter = "all";
+
+    function saveBarOrders() { localStorage.setItem(ORDERS_STORAGE_KEY, JSON.stringify(barOrders)); }
+    function saveBarExtras() { localStorage.setItem(EXTRAS_STORAGE_KEY, JSON.stringify(barExtras)); }
+
+    window.toggleBoSettings = () => {
+      const p = document.getElementById("boSettingsPanel");
+      p.classList.toggle("hidden");
+      document.getElementById("boAccountsEmail").value = localStorage.getItem(ACCOUNTS_EMAIL_KEY) || "";
+    };
+
+    window.saveBoSettings = () => {
+      const email = document.getElementById("boAccountsEmail").value.trim();
+      localStorage.setItem(ACCOUNTS_EMAIL_KEY, email);
+      document.getElementById("boSettingsPanel").classList.add("hidden");
+      alert("Accounts email saved.");
+    };
+
+    window.setBoMainView = (view) => {
+      const oView = document.getElementById("boOrdersView");
+      const eView = document.getElementById("boExtrasView");
+      const bO = document.getElementById("boViewOrdersBtn");
+      const bE = document.getElementById("boViewExtrasBtn");
+      if (view === "extras") {
+        oView.classList.add("hidden");
+        eView.classList.remove("hidden");
+        bE.className = "px-4 py-2 rounded-t-xl bg-white border border-b-0 border-[#e0d5c8] text-xs sm:text-sm font-bold text-espresso";
+        bO.className = "px-4 py-2 rounded-t-xl text-xs sm:text-sm font-bold text-muted hover:text-espresso";
+        renderBoExtras();
+      } else {
+        eView.classList.add("hidden");
+        oView.classList.remove("hidden");
+        bO.className = "px-4 py-2 rounded-t-xl bg-white border border-b-0 border-[#e0d5c8] text-xs sm:text-sm font-bold text-espresso";
+        bE.className = "px-4 py-2 rounded-t-xl text-xs sm:text-sm font-bold text-muted hover:text-espresso";
+        renderPlaceOrders();
+      }
+    };
+
+    function parseQtyUnit(str) {
+      const m = String(str || "").trim().match(/^(\d+(?:\.\d+)?)\s*(.*)$/);
+      if (!m) return null;
+      return { num: parseFloat(m[1]), unit: (m[2] || "").trim().toLowerCase() };
+    }
+
+    function getItemStatus(orderId, item) {
+      const alt = barExtras.find(e => e.kind === "alternative" && e.orderId === orderId && e.replaces.toLowerCase() === item.name.toLowerCase());
+      if (alt) return { status: "Alternative taken", badge: `Alt: ${alt.name} (${alt.qty})`, color: "bg-purple-100 text-purple-900", isShort: false, isCollected: true };
+
+      const recStr = (item.received || "").trim();
+      if (recStr === "0") return { status: "Nothing received", badge: "Nothing received", color: "bg-red-100 text-red-900", isShort: true, isCollected: false };
+
+      if (recStr !== "") {
+        const o = parseQtyUnit(item.ordered);
+        const r = parseQtyUnit(recStr);
+        if (o && r && o.unit === r.unit) {
+          if (r.num < o.num) {
+            const diff = +(o.num - r.num).toFixed(2);
+            return { status: "Short", badge: `${diff}${o.unit ? " " + o.unit : ""} short`, color: "bg-amber-100 text-amber-900", isShort: true, isCollected: true };
+          }
+          return { status: "Full", badge: "Full amount", color: "bg-emerald-100 text-emerald-900", isShort: false, isCollected: true };
+        }
+        return { status: "Full", badge: "Received", color: "bg-emerald-100 text-emerald-900", isShort: false, isCollected: true };
+      }
+
+      return { status: item.collected ? "Full" : "Pending", badge: "", color: "", isShort: false, isCollected: item.collected };
+    }
+
+    function getOrderDateBadge(o, allCollected) {
+      if (allCollected) return { label: "Collected", cls: "bg-emerald-100 text-emerald-900 border-emerald-300" };
+      const today = new Date().toISOString().split("T")[0];
+      if (!o.date) return { label: "Upcoming", cls: "bg-blue-100 text-blue-900 border-blue-300" };
+      if (o.date < today) return { label: "Overdue", cls: "bg-red-100 text-red-900 border-red-300" };
+      if (o.date === today) return { label: "Today", cls: "bg-amber-100 text-amber-900 border-amber-300" };
+      return { label: "Upcoming", cls: "bg-blue-100 text-blue-900 border-blue-300" };
+    }
+
+    window.toggleNewBarOrderForm = () => {
+      const panel = document.getElementById("newBarOrderPanel");
+      const isHidden = panel.classList.contains("hidden");
+      panel.classList.toggle("hidden", !isHidden);
+      if (isHidden) {
+        const branch = sessionStorage.getItem(SESSION_KEY) || "Tierra";
+        if (!document.getElementById("boTitle").value) {
+          document.getElementById("boTitle").value = `${branch} bar order`;
+        }
+        if (!document.getElementById("boDate").value) {
+          document.getElementById("boDate").value = new Date().toISOString().split("T")[0];
+        }
+        renderUsualBarItems();
+        renderDraftBarItems();
+      }
+    };
+
+    function renderUsualBarItems() {
+      const bar = document.getElementById("boUsualItemsBar");
+      bar.innerHTML = "";
+      USUAL_BAR_ITEMS.forEach(u => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "px-3 py-1.5 rounded-full bg-white border border-[#e0d5c8] hover:bg-latte text-xs font-semibold text-espresso transition";
+        btn.innerHTML = `${escapeHtml(u.name)} <span class="text-muted font-normal">${escapeHtml(u.qty)}</span>`;
+        btn.onclick = () => {
+          draftBarItems.push({ name: u.name, qty: u.qty });
+          renderDraftBarItems();
+        };
+        bar.appendChild(btn);
+      });
+    }
+
+    function renderDraftBarItems() {
+      const container = document.getElementById("boDraftItems");
+      container.innerHTML = "";
+      draftBarItems.forEach((it, idx) => {
+        const row = document.createElement("div");
+        row.className = "flex gap-2 items-center";
+        row.innerHTML = `
+          <input type="text" value="${escapeHtml(it.name)}" placeholder="Item name" oninput="draftBarItems[${idx}].name = this.value" class="flex-1 px-3 py-1.5 rounded-lg border border-[#e0d5c8] bg-white text-sm" />
+          <input type="text" value="${escapeHtml(it.qty)}" placeholder="Qty" oninput="draftBarItems[${idx}].qty = this.value" class="w-28 px-3 py-1.5 rounded-lg border border-[#e0d5c8] bg-white text-sm" />
+          <button type="button" onclick="draftBarItems.splice(${idx}, 1); renderDraftBarItems();" class="px-2.5 py-1.5 rounded-lg text-red-600 hover:bg-red-50 text-xs font-bold">🗑</button>
+        `;
+        container.appendChild(row);
+      });
+    }
+
+    window.addDraftBarItem = () => {
+      draftBarItems.push({ name: "", qty: "" });
+      renderDraftBarItems();
+    };
+
+    window.addPastedBarItems = () => {
+      const raw = document.getElementById("boPasteList").value;
+      const lines = raw.split(/\n+/).map(l => l.trim()).filter(Boolean);
+      lines.forEach(line => {
+        const parts = line.split(/\s*[-–:]\s*/);
+        const name = (parts[0] || "").trim();
+        const qty = (parts.slice(1).join(" - ") || "1").trim();
+        if (name) draftBarItems.push({ name, qty });
+      });
+      document.getElementById("boPasteList").value = "";
+      renderDraftBarItems();
+    };
+
+    window.saveBarOrder = () => {
+      const title = document.getElementById("boTitle").value.trim() || "Bar Order";
+      const date = document.getElementById("boDate").value;
+      const time = document.getElementById("boTime").value;
+      const note = document.getElementById("boNote").value.trim();
+      const validItems = draftBarItems.filter(i => i.name.trim()).map(i => ({
+        name: i.name.trim(),
+        ordered: i.qty.trim() || "1",
+        received: "",
+        collected: false
+      }));
+      if (validItems.length === 0) {
+        alert("Please add at least one item.");
+        return;
+      }
+      barOrders.unshift({
+        id: "bo_" + Date.now(),
+        title,
+        date,
+        time,
+        note,
+        items: validItems,
+        extras: []
+      });
+      saveBarOrders();
+      draftBarItems = [];
+      document.getElementById("boNote").value = "";
+      document.getElementById("newBarOrderPanel").classList.add("hidden");
+      renderPlaceOrders();
+    };
+
+    window.setBoFilter = (f) => {
+      boFilter = f;
+      ["to_collect", "collected", "all"].forEach(k => {
+        const id = k === "to_collect" ? "boTabToCollect" : k === "collected" ? "boTabCollected" : "boTabAll";
+        const btn = document.getElementById(id);
+        btn.className = k === f
+          ? "px-3.5 py-1.5 rounded-lg bg-terracotta text-white text-xs font-bold shadow-sm transition"
+          : "px-3.5 py-1.5 rounded-lg text-espresso text-xs font-bold transition";
+      });
+      renderPlaceOrders();
+    };
+
+    function renderPlaceOrders() {
+      const extrasBadge = document.getElementById("boExtrasCountBadge");
+      if (extrasBadge) extrasBadge.textContent = barExtras.length;
+
+      let totalToCollect = 0;
+      barOrders.forEach(o => {
+        o.items.forEach(it => {
+          if (!getItemStatus(o.id, it).isCollected) totalToCollect++;
+        });
+      });
+      const sumEl = document.getElementById("boSummaryLine");
+      if (sumEl) {
+        sumEl.textContent = totalToCollect === 0
+          ? "Everything collected. Bar is stocked."
+          : `${totalToCollect} item${totalToCollect === 1 ? "" : "s"} still to collect`;
+      }
+
+      const grid = document.getElementById("ordersGrid");
+      const q = (document.getElementById("boSearchInput").value || "").trim().toLowerCase();
+
+      const sorted = [...barOrders].sort((a, b) => (a.date || "").localeCompare(b.date || ""));
+      const filtered = sorted.filter(o => {
+        const allDone = o.items.every(i => getItemStatus(o.id, i).isCollected);
+        if (boFilter === "to_collect" && allDone) return false;
+        if (boFilter === "collected" && !allDone) return false;
+        if (q) {
+          const matchTitle = o.title.toLowerCase().includes(q);
+          const matchItem = o.items.some(i => i.name.toLowerCase().includes(q));
+          if (!matchTitle && !matchItem) return false;
+        }
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        grid.innerHTML = `<div class="text-center py-10 text-muted text-sm border border-dashed border-[#e0d5c8] rounded-xl">Nothing here. Tap <strong>+ New order</strong> to create a bar order.</div>`;
+        return;
+      }
+
+      grid.innerHTML = "";
+      filtered.forEach(o => {
+        let doneCount = 0;
+        let recEntered = 0;
+        let shortCount = 0;
+        o.items.forEach(it => {
+          const st = getItemStatus(o.id, it);
+          if (st.isCollected) doneCount++;
+          if ((it.received || "").trim() !== "") recEntered++;
+          if (st.isShort) shortCount++;
+        });
+        const totalCount = o.items.length;
+        const allDone = doneCount === totalCount && totalCount > 0;
+        const dateBadge = getOrderDateBadge(o, allDone);
+
+        const card = document.createElement("div");
+        card.className = "rounded-2xl border border-[#e0d5c8] bg-[#fdfaf6] overflow-hidden shadow-sm";
+        card.innerHTML = `
+          <div class="bg-latte px-4 py-3 flex flex-wrap items-center justify-between gap-2 border-b border-[#e0d5c8]">
+            <div>
+              <div class="flex items-center gap-2 mb-0.5">
+                <span class="text-[11px] font-bold text-muted">${escapeHtml(o.date || "")} ${o.time ? "• " + escapeHtml(o.time) : ""}</span>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold border ${dateBadge.cls}">${dateBadge.label}</span>
+              </div>
+              <h3 class="font-bold text-espresso text-base">${escapeHtml(o.title)} <span class="text-xs font-semibold text-terracotta-dark ml-1">(${doneCount}/${totalCount} collected)</span></h3>
+              <p class="text-[11px] text-muted">Received quantity entered for ${recEntered} of ${totalCount} items · ${shortCount} items short</p>
+              ${o.note ? `<p class="text-xs text-roast mt-0.5">📝 ${escapeHtml(o.note)}</p>` : ""}
+            </div>
+            <div class="flex flex-wrap gap-1.5">
+              <button onclick="exportSingleBarOrderExcel('${o.id}')" class="px-3 py-1.5 rounded-lg ${allDone ? "bg-amber-500 text-espresso font-extrabold" : "bg-white border border-[#e0d5c8] text-emerald-800 font-bold"} text-xs transition">${allDone ? "📊 Excel for accounts" : "📊 Export Excel"}</button>
+              <button onclick="repeatBarOrder('${o.id}')" class="px-2.5 py-1.5 rounded-lg bg-white border border-[#e0d5c8] hover:bg-latte text-espresso text-xs font-bold transition" title="Repeat order">↻ Repeat</button>
+              <button onclick="markAllBarCollected('${o.id}')" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition">✓ Mark all</button>
+              <button onclick="deleteBarOrder('${o.id}')" class="px-2.5 py-1.5 rounded-lg bg-red-50 hover:bg-red-600 text-red-700 hover:text-white text-xs font-bold transition">🗑</button>
+            </div>
+          </div>
+          <div class="divide-y divide-[#efe5d8]">
+            ${o.items.map((it, idx) => {
+              const st = getItemStatus(o.id, it);
+              return `
+                <div class="p-3.5 flex flex-wrap items-center justify-between gap-3 bg-white">
+                  <label class="flex items-start gap-3 cursor-pointer flex-1 min-w-[200px]">
+                    <input type="checkbox" ${st.isCollected ? "checked" : ""} onchange="toggleBarItem('${o.id}', ${idx})" class="mt-1 w-4 h-4 accent-emerald-600 rounded" />
+                    <div>
+                      <span class="text-sm font-bold ${st.isCollected ? "line-through text-muted" : "text-espresso"}">${escapeHtml(it.name)}</span>
+                      <div class="text-xs text-muted mt-0.5">Ordered: <span class="font-mono bg-[#faf6f0] px-1.5 py-0.5 rounded border border-[#e0d5c8] text-espresso">${escapeHtml(it.ordered)}</span></div>
+                      ${st.badge ? `<span class="inline-block mt-1 px-2 py-0.5 rounded ${st.color} text-[10px] font-bold">${escapeHtml(st.badge)}</span>` : ""}
+                    </div>
+                  </label>
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    <span class="text-xs text-muted">Received:</span>
+                    <input type="text" value="${escapeHtml(it.received)}" placeholder="Enter qty" onchange="updateBarReceived('${o.id}', ${idx}, this.value)" class="w-24 px-2.5 py-1 rounded-lg border border-[#e0d5c8] bg-[#faf6f0] font-mono text-xs font-semibold text-espresso" />
+                    <button onclick="recordAlternative('${o.id}', ${idx})" title="Record Alternative" class="px-2 py-1 rounded-lg bg-purple-50 hover:bg-purple-600 text-purple-800 hover:text-white text-[11px] font-bold border border-purple-200 transition">Alt</button>
+                  </div>
+                </div>
+              `;
+            }).join("")}
+          </div>
+          <!-- Order-level Alternatives & Warehouse Extras -->
+          <div class="p-3.5 bg-[#faf6f0] border-t border-[#e0d5c8]">
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <span class="text-[11px] font-bold uppercase tracking-wider text-muted">Alternatives &amp; Warehouse Extras (This Order)</span>
+              <button onclick="addOrderExtra('${o.id}')" class="px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-600 text-espresso text-[11px] font-extrabold transition">+ Add Warehouse Extra</button>
+            </div>
+            ${(() => {
+              const orderExtras = barExtras.filter(e => e.orderId === o.id);
+              if (orderExtras.length === 0) return `<p class="text-xs text-muted">No alternatives or warehouse extras added to this order yet.</p>`;
+              return `<div class="space-y-1.5">` + orderExtras.map(e => `
+                <div class="flex items-center justify-between gap-2 bg-white px-3 py-2 rounded-lg border border-[#e0d5c8] text-xs">
+                  <div>
+                    <span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${e.kind === "alternative" ? "bg-purple-100 text-purple-900" : "bg-amber-100 text-amber-900"}">${e.kind === "alternative" ? "Alternative" : "Warehouse Extra"}</span>
+                    <strong class="ml-1.5 text-espresso">${escapeHtml(e.name)}</strong> (<span class="font-mono">${escapeHtml(e.quantity)}</span>)
+                    ${e.replaces ? `<span class="text-purple-800 ml-1">— instead of ${escapeHtml(e.replaces)}</span>` : ""}
+                    ${e.note && !e.replaces ? `<span class="text-muted ml-1">(${escapeHtml(e.note)})</span>` : ""}
+                  </div>
+                  <button onclick="deleteExtra('${e.id}')" class="text-red-600 hover:text-red-800 font-bold">✕</button>
+                </div>
+              `).join("") + `</div>`;
+            })()}
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+    }
+
+    window.toggleBarItem = (orderId, idx) => {
+      const o = barOrders.find(x => x.id === orderId);
+      if (o && o.items[idx]) {
+        o.items[idx].collected = !o.items[idx].collected;
+        saveBarOrders();
+        renderPlaceOrders();
+      }
+    };
+
+    window.updateBarReceived = (orderId, idx, val) => {
+      const o = barOrders.find(x => x.id === orderId);
+      if (o && o.items[idx]) {
+        o.items[idx].received = val.trim();
+        if (val.trim() === "0") {
+          o.items[idx].collected = false;
+        } else if (val.trim() !== "") {
+          o.items[idx].collected = true;
+        }
+        saveBarOrders();
+        renderPlaceOrders();
+      }
+    };
+
+    window.repeatBarOrder = (orderId) => {
+      const o = barOrders.find(x => x.id === orderId);
+      if (!o) return;
+      const newDate = prompt("Enter new collection date (YYYY-MM-DD):", new Date().toISOString().split("T")[0]);
+      if (!newDate) return;
+      barOrders.unshift({
+        id: "bo_" + Date.now(),
+        title: o.title,
+        date: newDate.trim(),
+        time: o.time,
+        note: o.note,
+        items: o.items.map(i => ({ name: i.name, ordered: i.ordered, received: "", collected: false }))
+      });
+      saveBarOrders();
+      renderPlaceOrders();
+    };
+
+    window.recordAlternative = (orderId, idx) => {
+      const o = barOrders.find(x => x.id === orderId);
+      if (!o || !o.items[idx]) return;
+      const orig = o.items[idx].name;
+      const altName = prompt(`Alternative item taken instead of "${orig}":`);
+      if (!altName || !altName.trim()) return;
+      const altQty = prompt(`Quantity of "${altName.trim()}":`, o.items[idx].ordered);
+      if (!altQty || !altQty.trim()) return;
+      barExtras.unshift({
+        id: "ex_" + Date.now(),
+        kind: "alternative",
+        name: altName.trim(),
+        quantity: altQty.trim(),
+        replaces: orig,
+        orderId: o.id,
+        date: o.date || new Date().toISOString().split("T")[0],
+        note: `Instead of ${orig}`
+      });
+      o.items[idx].collected = true;
+      saveBarExtras();
+      saveBarOrders();
+      renderPlaceOrders();
+    };
+
+    window.setExtrasFilter = (f) => {
+      extrasFilter = f;
+      ["all", "alternative", "warehouse"].forEach(k => {
+        const id = k === "all" ? "exTabAll" : k === "alternative" ? "exTabAlt" : "exTabWh";
+        document.getElementById(id).className = k === f
+          ? "px-3 py-1.5 rounded-lg bg-terracotta text-white text-xs font-bold"
+          : "px-3 py-1.5 rounded-lg text-espresso text-xs font-bold";
+      });
+      renderBoExtras();
+    };
+
+    function renderBoExtras() {
+      const list = document.getElementById("boExtrasList");
+      const filtered = barExtras.filter(e => extrasFilter === "all" || e.kind === extrasFilter);
+      if (filtered.length === 0) {
+        list.innerHTML = `<div class="text-center py-8 text-muted text-sm border border-dashed border-[#e0d5c8] rounded-xl">No alternatives or warehouse extras recorded yet.</div>`;
+        return;
+      }
+      list.innerHTML = filtered.map(e => `
+        <div class="p-3.5 rounded-xl border border-[#e0d5c8] bg-[#faf6f0] flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${e.kind === "alternative" ? "bg-purple-100 text-purple-900" : "bg-amber-100 text-amber-900"}">${e.kind === "alternative" ? "Alternative" : "Warehouse Extra"}</span>
+            <span class="text-xs text-muted ml-2">${escapeHtml(e.date || "")}</span>
+            <p class="text-sm font-bold text-espresso mt-1">${escapeHtml(e.name)} — <span class="font-mono">${escapeHtml(e.quantity)}</span></p>
+            ${e.replaces ? `<p class="text-xs text-purple-800">Instead of: <strong>${escapeHtml(e.replaces)}</strong></p>` : ""}
+            ${e.note ? `<p class="text-xs text-muted">${escapeHtml(e.note)}</p>` : ""}
+          </div>
+          <button onclick="deleteExtra('${e.id}')" class="px-2.5 py-1 rounded-lg bg-red-50 hover:bg-red-600 text-red-700 hover:text-white text-xs font-bold">🗑</button>
+        </div>
+      `).join("");
+    }
+
+    window.openAddExtraModal = () => {
+      const name = prompt("Warehouse extra item name (forgotten in order):");
+      if (!name || !name.trim()) return;
+      const qty = prompt("Quantity (e.g. 2 boxes, 1L):", "1");
+      if (!qty || !qty.trim()) return;
+      const note = prompt("Note (optional):", "") || "";
+      barExtras.unshift({
+        id: "ex_" + Date.now(),
+        kind: "warehouse",
+        name: name.trim(),
+        quantity: qty.trim(),
+        replaces: "",
+        orderId: null,
+        date: new Date().toISOString().split("T")[0],
+        note: note.trim()
+      });
+      saveBarExtras();
+      renderBoExtras();
+      renderPlaceOrders();
+    };
+
+    window.addOrderExtra = (orderId) => {
+      const o = barOrders.find(x => x.id === orderId);
+      if (!o) return;
+      const name = prompt("Warehouse extra item name (forgotten in order):");
+      if (!name || !name.trim()) return;
+      const qty = prompt(`Quantity of "${name.trim()}":`, "1");
+      if (!qty || !qty.trim()) return;
+      const note = prompt("Note (optional):", "") || "";
+      barExtras.unshift({
+        id: "ex_" + Date.now(),
+        kind: "warehouse",
+        name: name.trim(),
+        quantity: qty.trim(),
+        replaces: "",
+        orderId: o.id,
+        date: o.date || new Date().toISOString().split("T")[0],
+        note: note.trim()
+      });
+      saveBarExtras();
+      renderPlaceOrders();
+    };
+
+    window.deleteExtra = (id) => {
+      if (!confirm("Delete this entry?")) return;
+      barExtras = barExtras.filter(e => e.id !== id);
+      saveBarExtras();
+      renderBoExtras();
+      renderPlaceOrders();
+    };
+
+    window.markAllBarCollected = (orderId) => {
+      const o = barOrders.find(x => x.id === orderId);
+      if (o) {
+        o.items.forEach(i => i.collected = true);
+        saveBarOrders();
+        renderPlaceOrders();
+      }
+    };
+
+    window.deleteBarOrder = (orderId) => {
+      if (!confirm("Delete this bar order?")) return;
+      barOrders = barOrders.filter(x => x.id !== orderId);
+      saveBarOrders();
+      renderPlaceOrders();
+    };
+
+    window.exportSingleBarOrderExcel = (orderId) => {
+      const o = barOrders.find(x => x.id === orderId);
+      if (!o || typeof XLSX === "undefined") return;
+      let rowNum = 1;
+      const rows = o.items.map(i => {
+        const st = getItemStatus(o.id, i);
+        const recQty = (i.received || "").trim() !== ""
+          ? i.received
+          : (st.isCollected ? i.ordered : "");
+        return {
+          "No": rowNum++,
+          "Type": "Ordered Item",
+          "Item": i.name,
+          "Ordered Quantity": i.ordered,
+          "Received Quantity": recQty,
+          "Status / Note": st.status === "Alternative taken" ? `Alternative taken: ${st.badge.replace(/^Alt:\s*/, "")}` : st.status
+        };
+      });
+      const orderExtras = barExtras.filter(e => e.orderId === o.id);
+      orderExtras.forEach(e => {
+        rows.push({
+          "No": rowNum++,
+          "Type": e.kind === "alternative" ? "Alternative" : "Warehouse Extra",
+          "Item": e.name,
+          "Ordered Quantity": "-",
+          "Received Quantity": e.quantity,
+          "Status / Note": e.replaces ? `Instead of ${e.replaces}` : (e.note || "Extra collected")
+        });
+      });
+      const wb = XLSX.utils.book_new();
+      const ws = XLSX.utils.json_to_sheet(rows);
+      XLSX.utils.book_append_sheet(wb, ws, "Order");
+      XLSX.writeFile(wb, `${o.title.replace(/\s+/g, "-")}-${o.date || "order"}.xlsx`);
+    };
+
+    window.exportAllBarOrdersExcel = () => {
+      if (barOrders.length === 0 || typeof XLSX === "undefined") { alert("No orders to export."); return; }
+      const wb = XLSX.utils.book_new();
+      const summary = barOrders.map(o => ({
+        "Title": o.title,
+        "Date": o.date,
+        "Time": o.time,
+        "Total Items": o.items.length,
+        "Collected": o.items.filter(i => getItemStatus(o.id, i).isCollected).length
+      }));
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(summary), "Summary");
+      const allItems = [];
+      barOrders.forEach(o => {
+        o.items.forEach(i => {
+          allItems.push({
+            "Order": o.title,
+            "Date": o.date,
+            "Item": i.name,
+            "Ordered Quantity": i.ordered,
+            "Received Quantity": i.received || "",
+            "Status": getItemStatus(o.id, i).status
+          });
+        });
+      });
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(allItems), "All Items");
+      XLSX.writeFile(wb, `Tierra-Yas-All-Bar-Orders.xlsx`);
     };
 
     if ("serviceWorker" in navigator) {
