@@ -3130,6 +3130,14 @@
               Score: <span id="secScore_${sIdx}">0</span> / 4
             </div>
           </div>
+          <div id="pasteBox_${o.id}" class="hidden p-3.5 bg-[#faf6f0] border-b border-[#e0d5c8] space-y-2">
+            <label class="block text-[11px] font-bold uppercase tracking-wider text-muted">Paste Your List (e.g. Whipped cream bottles - 3)</label>
+            <textarea id="pasteInput_${o.id}" rows="3" placeholder="Whipped cream bottles - 3&#10;Saffron - 1 box" class="w-full px-3 py-2 rounded-lg border border-[#e0d5c8] bg-white text-xs sm:text-sm text-espresso"></textarea>
+            <div class="flex gap-2">
+              <button onclick="addPastedToOrder('${o.id}')" class="px-3 py-1.5 rounded-lg bg-terracotta hover:bg-terracotta-dark text-white text-xs font-bold transition">+ Add to this order</button>
+              <button onclick="toggleOrderPaste('${o.id}')" class="px-3 py-1.5 rounded-lg border border-[#e0d5c8] bg-white text-xs font-bold text-muted">Cancel</button>
+            </div>
+          </div>
           <div class="divide-y divide-[#efe5d8]">
             ${sec.points.map((pt, pIdx) => `
               <div class="p-3.5 grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
@@ -3609,11 +3617,20 @@
             </div>
             <div class="flex flex-wrap gap-1.5">
               <button onclick="addOrderItem('${o.id}')" class="px-2.5 py-1.5 rounded-lg bg-white border border-[#e0d5c8] hover:bg-latte text-espresso text-xs font-bold transition">+ Add Item</button>
+              <button onclick="toggleOrderPaste('${o.id}')" class="px-2.5 py-1.5 rounded-lg bg-white border border-[#e0d5c8] hover:bg-latte text-espresso text-xs font-bold transition">📋 Paste List</button>
               <button onclick="sendBarOrderWhatsApp('${o.id}')" class="px-3 py-1.5 rounded-lg bg-[#25D366] hover:bg-[#1ebe5d] text-white text-xs font-bold transition">💬 WhatsApp</button>
               <button onclick="exportSingleBarOrderExcel('${o.id}')" class="px-3 py-1.5 rounded-lg ${allDone ? "bg-amber-500 text-espresso font-extrabold" : "bg-white border border-[#e0d5c8] text-emerald-800 font-bold"} text-xs transition">${allDone ? "📊 Excel for accounts" : "📊 Export Excel"}</button>
               <button onclick="repeatBarOrder('${o.id}')" class="px-2.5 py-1.5 rounded-lg bg-white border border-[#e0d5c8] hover:bg-latte text-espresso text-xs font-bold transition" title="Repeat order">↻ Repeat</button>
               <button onclick="markAllBarCollected('${o.id}')" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition">✓ Mark all</button>
               <button onclick="deleteBarOrder('${o.id}')" class="px-2.5 py-1.5 rounded-lg bg-red-50 hover:bg-red-600 text-red-700 hover:text-white text-xs font-bold transition">🗑</button>
+            </div>
+          </div>
+          <div id="pasteBox_${o.id}" class="hidden p-3.5 bg-[#faf6f0] border-b border-[#e0d5c8] space-y-2">
+            <label class="block text-[11px] font-bold uppercase tracking-wider text-muted">Paste Your List (e.g. Whipped cream bottles - 3)</label>
+            <textarea id="pasteInput_${o.id}" rows="3" placeholder="Whipped cream bottles - 3&#10;Saffron - 1 box" class="w-full px-3 py-2 rounded-lg border border-[#e0d5c8] bg-white text-xs sm:text-sm text-espresso"></textarea>
+            <div class="flex gap-2">
+              <button onclick="addPastedToOrder('${o.id}')" class="px-3 py-1.5 rounded-lg bg-terracotta hover:bg-terracotta-dark text-white text-xs font-bold transition">+ Add to this order</button>
+              <button onclick="toggleOrderPaste('${o.id}')" class="px-3 py-1.5 rounded-lg border border-[#e0d5c8] bg-white text-xs font-bold text-muted">Cancel</button>
             </div>
           </div>
           <div class="divide-y divide-[#efe5d8]">
@@ -3664,6 +3681,30 @@
         grid.appendChild(card);
       });
     }
+
+    window.toggleOrderPaste = (orderId) => {
+      const box = document.getElementById(`pasteBox_${orderId}`);
+      if (box) box.classList.toggle("hidden");
+    };
+
+    window.addPastedToOrder = (orderId) => {
+      const o = barOrders.find(x => x.id === orderId);
+      const input = document.getElementById(`pasteInput_${orderId}`);
+      if (!o || !input) return;
+      const lines = input.value.split(/\n+/).map(l => l.trim()).filter(Boolean);
+      if (lines.length === 0) return;
+      lines.forEach(line => {
+        const parts = line.split(/\s*[-–:]\s*/);
+        const name = (parts[0] || "").trim();
+        const qty = (parts.slice(1).join(" - ") || "1").trim();
+        if (name) {
+          o.items.push({ name, ordered: qty, received: "", collected: false });
+        }
+      });
+      input.value = "";
+      saveBarOrders();
+      renderPlaceOrders();
+    };
 
     window.addOrderItem = (orderId) => {
       const o = barOrders.find(x => x.id === orderId);
