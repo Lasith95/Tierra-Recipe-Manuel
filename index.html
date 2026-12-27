@@ -3608,6 +3608,7 @@
               ${o.note ? `<p class="text-xs text-roast mt-0.5">📝 ${escapeHtml(o.note)}</p>` : ""}
             </div>
             <div class="flex flex-wrap gap-1.5">
+              <button onclick="addOrderItem('${o.id}')" class="px-2.5 py-1.5 rounded-lg bg-white border border-[#e0d5c8] hover:bg-latte text-espresso text-xs font-bold transition">+ Add Item</button>
               <button onclick="sendBarOrderWhatsApp('${o.id}')" class="px-3 py-1.5 rounded-lg bg-[#25D366] hover:bg-[#1ebe5d] text-white text-xs font-bold transition">💬 WhatsApp</button>
               <button onclick="exportSingleBarOrderExcel('${o.id}')" class="px-3 py-1.5 rounded-lg ${allDone ? "bg-amber-500 text-espresso font-extrabold" : "bg-white border border-[#e0d5c8] text-emerald-800 font-bold"} text-xs transition">${allDone ? "📊 Excel for accounts" : "📊 Export Excel"}</button>
               <button onclick="repeatBarOrder('${o.id}')" class="px-2.5 py-1.5 rounded-lg bg-white border border-[#e0d5c8] hover:bg-latte text-espresso text-xs font-bold transition" title="Repeat order">↻ Repeat</button>
@@ -3663,6 +3664,23 @@
         grid.appendChild(card);
       });
     }
+
+    window.addOrderItem = (orderId) => {
+      const o = barOrders.find(x => x.id === orderId);
+      if (!o) return;
+      const name = prompt("Enter item name to add to this order:");
+      if (!name || !name.trim()) return;
+      const qty = prompt(`Ordered quantity for "${name.trim()}":`, "1");
+      if (qty === null) return;
+      o.items.push({
+        name: name.trim(),
+        ordered: qty.trim() || "1",
+        received: "",
+        collected: false
+      });
+      saveBarOrders();
+      renderPlaceOrders();
+    };
 
     window.toggleBarItem = (orderId, idx) => {
       const o = barOrders.find(x => x.id === orderId);
